@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DEBUG RACE — Game 01</title>
+<link rel="stylesheet" href="../css/theme.css">
+<style>
+  /* ─── START SCREEN ─── */
+  #screen-start {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 48px 20px;
+    gap: 32px;
+  }
+
+  .back-link {
+    position: absolute;
+    top: 24px;
+    left: 24px;
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 0.2s;
+  }
+  .back-link:hover { color: var(--neon-green); }
+
+  .start-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(40px,9vw,80px);
+    font-weight: 900;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--neon-green), var(--neon-blue));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .start-sub { font-size: 16px; color: var(--muted); max-width: 480px; line-height: 1.7; }
+  .start-sub strong { color: var(--neon-orange); }
+
+  /* level cards */
+  .level-grid { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; max-width: 800px; }
+
+  .level-card {
+    flex: 1; min-width: 210px; max-width: 250px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 28px 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+    text-align: left;
+  }
+  .level-card::before { content:''; position:absolute; top:0;left:0;right:0; height:2px; }
+  .level-card.easy::before   { background: var(--neon-green); }
+  .level-card.medium::before { background: var(--neon-yellow); }
+  .level-card.hard::before   { background: var(--neon-red); }
+  .level-card:hover { transform: translateY(-4px); }
+  .level-card.easy:hover   { border-color:var(--neon-green);  box-shadow:0 8px 32px rgba(0,255,136,0.15); }
+  .level-card.medium:hover { border-color:var(--neon-yellow); box-shadow:0 8px 32px rgba(255,211,42,0.15); }
+  .level-card.hard:hover   { border-color:var(--neon-red);    box-shadow:0 8px 32px rgba(255,71,87,0.15); }
+  .level-card.selected.easy   { border-color:var(--neon-green);  background:rgba(0,255,136,0.07); }
+  .level-card.selected.medium { border-color:var(--neon-yellow); background:rgba(255,211,42,0.07); }
+  .level-card.selected.hard   { border-color:var(--neon-red);    background:rgba(255,71,87,0.07); }
+
+  .level-dot  { font-size: 28px; margin-bottom: 12px; }
+  .level-name { font-family:'Orbitron',monospace; font-size:14px; font-weight:700; margin-bottom:4px; }
+  .easy .level-name   { color: var(--neon-green); }
+  .medium .level-name { color: var(--neon-yellow); }
+  .hard .level-name   { color: var(--neon-red); }
+  .level-desc { font-size:13px; color:var(--muted); line-height:1.5; margin-bottom:12px; }
+  .level-meta { font-family:'Orbitron',monospace; font-size:10px; letter-spacing:1px; color:var(--muted); }
+
+  /* ─── GAME SCREEN ─── */
+  #screen-game { padding: 0; }
+
+  .game-body {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    flex: 1;
+  }
+  @media(max-width:800px){ .game-body{ grid-template-columns:1fr; } .game-sidebar{ order:-1; } }
+
+  /* code pane */
+  .code-pane { padding: 24px; overflow-y: auto; }
+
+  .code-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px; flex-wrap: wrap; gap: 8px;
+  }
+  .code-meta { display:flex; align-items:center; gap:12px; }
+  .code-title { font-family:'Orbitron',monospace; font-size:14px; font-weight:700; color:var(--text); }
+  .code-lang-badge {
+    font-family:'Orbitron',monospace; font-size:10px; padding:3px 10px;
+    border:1px solid rgba(0,255,136,0.3); color:var(--neon-green); background:rgba(0,255,136,0.06); letter-spacing:1px;
+  }
+  .code-hint { font-size:12px; color:var(--muted); font-family:'Orbitron',monospace; letter-spacing:1px; }
+
+  .code-block { background:var(--code-bg); border:1px solid var(--border); overflow:hidden; }
+  .code-block-header {
+    display:flex; align-items:center; gap:8px; padding:10px 16px;
+    background:var(--panel); border-bottom:1px solid var(--border);
+  }
+  .dot { width:10px; height:10px; border-radius:50%; }
+  .dot-r{background:#ff5f57;} .dot-y{background:#ffbd2e;} .dot-g{background:#28c841;}
+  .code-filename { font-family:'Fira Code',monospace; font-size:12px; color:var(--muted); margin-left:6px; }
+
+  .code-content { display:flex; overflow-x:auto; }
+  .line-numbers {
+    padding:16px 0; min-width:48px; text-align:right;
+    border-right:1px solid var(--border); user-select:none; background:rgba(255,255,255,0.01);
+  }
+  .line-numbers span {
+    display:block; padding:0 12px;
+    font-family:'Fira Code',monospace; font-size:13px; line-height:1.8; color:#374151;
+  }
+  .code-lines { padding:16px 0; flex:1; overflow-x:auto; }
+  .code-line {
+    display:flex; align-items:stretch;
+    font-family:'Fira Code',monospace; font-size:13px; line-height:1.8;
+    cursor:pointer; transition:background 0.15s; padding:0 16px; white-space:pre; position:relative;
+  }
+  .code-line:hover { background:rgba(255,255,255,0.04); }
+  .code-line.selected-bug { background:rgba(255,71,87,0.12); border-left:2px solid var(--neon-red); }
+  .code-line.correct-bug  { background:rgba(0,255,136,0.10); border-left:2px solid var(--neon-green); }
+  .code-line.wrong-line   { background:rgba(255,71,87,0.08); animation:shake 0.3s ease; }
+
+  /* syntax highlight */
+  .kw{color:#c792ea;} .fn{color:#82aaff;} .str{color:#c3e88d;} .num{color:#f78c6c;}
+  .cmt{color:#546e7a;font-style:italic;} .op{color:#89ddff;} .var{color:#eeffff;}
+
+  /* sidebar */
+  .game-sidebar {
+    background:var(--panel); border-left:1px solid var(--border);
+    padding:24px; display:flex; flex-direction:column; gap:20px; overflow-y:auto;
+  }
+  .sidebar-section { display:flex; flex-direction:column; gap:12px; }
+
+  .bug-counter-row { display:flex; gap:8px; }
+  .bug-slot {
+    flex:1; height:36px; border:1px solid var(--border); background:var(--code-bg);
+    display:flex; align-items:center; justify-content:center; font-size:16px; transition:all 0.3s;
+  }
+  .bug-slot.found {
+    border-color:var(--neon-green); background:rgba(0,255,136,0.1);
+    box-shadow:0 0 12px rgba(0,255,136,0.2);
+  }
+
+  .instruction-box {
+    background:var(--code-bg); border:1px solid var(--border); padding:16px;
+    font-size:13px; color:#94a3b8; line-height:1.8;
+  }
+  .instruction-box strong {
+    color:var(--neon-green); font-size:11px; display:block;
+    font-family:'Orbitron',monospace; letter-spacing:1px; margin-bottom:6px;
+  }
+
+  .scenario-box {
+    background:rgba(0,212,255,0.05); border:1px solid rgba(0,212,255,0.2);
+    padding:16px; font-size:13px; color:#94a3b8; line-height:1.7;
+  }
+  .scenario-box strong {
+    color:var(--neon-blue); display:block; font-size:10px;
+    font-family:'Orbitron',monospace; letter-spacing:2px; margin-bottom:8px;
+  }
+
+  .answer-log { display:flex; flex-direction:column; gap:6px; max-height:180px; overflow-y:auto; }
+  .log-entry {
+    font-size:12px; padding:8px 12px; border-left:2px solid;
+    background:rgba(255,255,255,0.02); font-family:'Fira Code',monospace;
+    display:flex; align-items:flex-start; gap:8px; line-height:1.5;
+  }
+  .log-entry.correct { border-color:var(--neon-green); }
+  .log-entry.wrong   { border-color:var(--neon-red); }
+  .log-entry.info    { border-color:var(--neon-blue); color:var(--muted); }
+
+  .action-area { display:flex; flex-direction:column; gap:8px; }
+
+  .btn-confirm {
+    font-family:'Orbitron',monospace; font-size:12px; letter-spacing:2px; padding:14px;
+    background:transparent; border:1px solid var(--neon-green); color:var(--neon-green);
+    cursor:pointer; transition:all 0.2s; text-transform:uppercase; text-align:center;
+  }
+  .btn-confirm:hover { background:rgba(0,255,136,0.1); box-shadow:0 0 20px rgba(0,255,136,0.2); }
+  .btn-confirm:disabled { opacity:0.3; cursor:not-allowed; }
+
+  .btn-skip {
+    font-family:'Orbitron',monospace; font-size:11px; letter-spacing:2px; padding:10px;
+    background:transparent; border:1px solid var(--border); color:var(--muted);
+    cursor:pointer; transition:all 0.2s; text-transform:uppercase; text-align:center;
+  }
+  .btn-skip:hover { border-color:var(--neon-orange); color:var(--neon-orange); }
+
+  /* ─── RESULT SCREEN ─── */
+  #screen-result { align-items:center; justify-content:center; padding:40px 20px; gap:28px; text-align:center; }
+
+  .result-title { font-family:'Orbitron',monospace; font-size:clamp(24px,5vw,52px); font-weight:900; }
+
+  .result-stats { display:flex; gap:20px; flex-wrap:wrap; justify-content:center; }
+
+  .review-panel { max-width:680px; width:100%; text-align:left; }
+  .review-title { font-family:'Orbitron',monospace; font-size:10px; letter-spacing:3px; color:var(--muted); margin-bottom:12px; text-align:center; }
+  .review-item {
+    background:var(--panel); border:1px solid var(--border); padding:16px 20px;
+    margin-bottom:8px; display:flex; gap:16px; align-items:flex-start;
+  }
+  .review-item.ok  { border-left:3px solid var(--neon-green); }
+  .review-item.no  { border-left:3px solid var(--neon-red); }
+  .review-icon { font-size:18px; flex-shrink:0; }
+  .review-text { font-size:13px; color:#94a3b8; line-height:1.6; }
+  .review-text strong { color:var(--text); display:block; margin-bottom:2px; }
+
+  .result-actions { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+
+  /* penalty pop */
+  .penalty-pop {
+    position:fixed; top:80px; right:24px;
+    font-family:'Orbitron',monospace; font-size:13px;
+    color:var(--neon-red); background:rgba(255,71,87,0.15); border:1px solid var(--neon-red);
+    padding:6px 16px; z-index:998; pointer-events:none;
+    opacity:0; transition:opacity 0.2s,transform 0.2s; transform:translateY(-8px);
+  }
+  .penalty-pop.show { opacity:1; transform:translateY(0); }
+
+  /* topbar bits */
+  .topbar-left  { display:flex; align-items:center; gap:16px; }
+  .topbar-center{ display:flex; align-items:center; gap:20px; }
+  .topbar-right { display:flex; gap:8px; }
+  .q-badge { font-family:'Orbitron',monospace; font-size:11px; letter-spacing:2px; color:var(--muted); }
+  .q-badge span { color:var(--text); }
+</style>
+</head>
+<body>
+
+<div class="flash-overlay" id="flash"></div>
+<div class="penalty-pop" id="penaltyPop">-10 PTS</div>
+
+<!-- ══════════ START ══════════ -->
+<div class="screen active" id="screen-start">
+  <a class="back-link" href="../index.html">← LOBBY</a>
+  <div class="badge">🔧 GAME 01</div>
+  <div class="start-title">DEBUG<br>RACE</div>
+  <p class="start-sub">หา <strong>Bug</strong> ในโค้ดจริงให้ได้มากที่สุด ภายใน 5 นาที<br>คลิกบรรทัดที่คิดว่ามี Bug → กด <strong>CONFIRM</strong></p>
+
+  <div class="level-grid">
+    <div class="level-card easy" onclick="selectLevel('easy')">
+      <div class="level-dot">🟢</div>
+      <div class="level-name">EASY</div>
+      <div class="level-desc">Bug ชัดเจน ไม่ซับซ้อน — เหมาะกับผู้เริ่มต้น</div>
+      <div class="level-meta">⏱ 5 MIN · 🐛 1 bug/ข้อ · 3 ข้อ</div>
+    </div>
+    <div class="level-card medium" onclick="selectLevel('medium')">
+      <div class="level-dot">🟡</div>
+      <div class="level-name">MEDIUM</div>
+      <div class="level-desc">Bug ซ่อนอยู่ใน logic — ต้องคิดวิเคราะห์</div>
+      <div class="level-meta">⏱ 5 MIN · 🐛 1-2 bugs/ข้อ · 3 ข้อ</div>
+    </div>
+    <div class="level-card hard" onclick="selectLevel('hard')">
+      <div class="level-dot">🔴</div>
+      <div class="level-name">HARD</div>
+      <div class="level-desc">หลาย Bug ซับซ้อน — ต้องเข้าใจโค้ดลึกๆ</div>
+      <div class="level-meta">⏱ 5 MIN · 🐛 2-3 bugs/ข้อ · 3 ข้อ</div>
+    </div>
+  </div>
+
+  <button class="btn-primary" id="btn-start" onclick="startGame()" disabled>เลือก Level ก่อน →</button>
+</div>
+
+<!-- ══════════ GAME ══════════ -->
+<div class="screen" id="screen-game">
+
+  <div class="game-topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo">🔧 DEBUG RACE</div>
+      <div class="divider-v"></div>
+      <div class="q-badge">Q <span id="q-num">1</span> / <span id="q-total">3</span></div>
+      <div class="q-badge" id="level-badge"></div>
+    </div>
+    <div class="topbar-center">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="font-family:'Orbitron',monospace;font-size:10px;letter-spacing:2px;color:var(--muted);">TIME</div>
+        <div class="timer-display" id="timer-display">5:00</div>
+      </div>
+      <div class="timer-bar-wrap"><div class="timer-bar" id="timer-bar"></div></div>
+      <div class="score-wrap">PTS <span class="val" id="score-display">0</span></div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn-sm red" onclick="confirmQuit()">QUIT</button>
+    </div>
+  </div>
+
+  <div class="game-body">
+    <div class="code-pane">
+      <div class="code-header">
+        <div class="code-meta">
+          <div class="code-title" id="code-title">—</div>
+          <div class="code-lang-badge" id="code-lang">PY</div>
+        </div>
+        <div class="code-hint" id="code-hint">🐛 หา 0 bug</div>
+      </div>
+      <div class="code-block">
+        <div class="code-block-header">
+          <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+          <div class="code-filename" id="code-filename">main.py</div>
+        </div>
+        <div class="code-content">
+          <div class="line-numbers" id="line-numbers"></div>
+          <div class="code-lines" id="code-lines"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="game-sidebar">
+      <div class="sidebar-section">
+        <div class="section-label">Scenario</div>
+        <div class="scenario-box"><strong>CONTEXT</strong><span id="scenario-text">—</span></div>
+      </div>
+      <div class="sidebar-section">
+        <div class="section-label">Bugs Found</div>
+        <div class="bug-counter-row" id="bug-slots"></div>
+      </div>
+      <div class="sidebar-section">
+        <div class="section-label">How to Play</div>
+        <div class="instruction-box">
+          <strong>INSTRUCTIONS</strong>
+          คลิกบรรทัดที่คิดว่ามี Bug แล้วกด CONFIRM<br><br>
+          ✅ ถูก: <span style="color:var(--neon-green)">+50 pts</span><br>
+          ❌ ผิด: <span style="color:var(--neon-red)">-10 pts</span><br>
+          🎯 เจอครบ: <span style="color:var(--neon-yellow)">+20 bonus</span>
+        </div>
+      </div>
+      <div class="sidebar-section">
+        <div class="section-label">Answer Log</div>
+        <div class="answer-log" id="answer-log">
+          <div class="log-entry info"><span>ℹ</span><span>เลือกบรรทัดที่มี bug แล้วกด confirm</span></div>
+        </div>
+      </div>
+      <div class="action-area">
+        <button class="btn-confirm" id="btn-confirm" onclick="confirmBug()" disabled>🐛 CONFIRM BUG</button>
+        <button class="btn-skip" onclick="nextQuestion()">SKIP → NEXT</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ RESULT ══════════ -->
+<div class="screen" id="screen-result">
+  <div class="result-title" id="result-heading"></div>
+  <div>
+    <div style="font-family:'Orbitron',monospace;font-size:11px;letter-spacing:3px;color:var(--muted);margin-bottom:8px;">FINAL SCORE</div>
+    <div class="result-score-num grad-green-blue" id="result-score-num">0</div>
+  </div>
+  <div class="result-stats">
+    <div class="stat-card"><div class="stat-val" id="stat-bugs">0</div><div class="stat-label">Bugs Found</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat-acc">0%</div><div class="stat-label">Accuracy</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat-time">0s</div><div class="stat-label">Time Left</div></div>
+  </div>
+  <div class="rank-box" id="rank-box">
+    <div class="rank-label">PERFORMANCE RANK</div>
+    <div class="rank-text" id="rank-text">—</div>
+  </div>
+  <div class="review-panel">
+    <div class="review-title">BUG REVIEW</div>
+    <div id="review-list"></div>
+  </div>
+  <div class="result-actions">
+    <button class="btn-primary" onclick="restartSame()">PLAY AGAIN</button>
+    <button class="btn-ghost" onclick="goStart()">CHANGE LEVEL</button>
+    <a class="btn-ghost" href="../index.html">← LOBBY</a>
+  </div>
+</div>
+
+<footer>DEBUG RACE — TECH BOOTH v1.0 / COOP FAIR 2025</footer>
+
+<script>
+/* ─── QUESTION BANK ─── */
+const QUESTIONS = {
+  easy: [
+    {
+      title:"Sum Positive Bug", lang:"PY", filename:"math_utils.py",
+      scenario:"ฟังก์ชัน sum_positive() ควรรวมเฉพาะค่าบวกใน list แต่ผลลัพธ์ผิด",
+      lines:[
+        "def sum_positive(numbers):",
+        "    total = 0",
+        "    for num in numbers:",
+        "        if num > 0:",
+        "            total = total - num",   // BUG: - should be +
+        "    return total",
+        "",
+        "# Test",
+        "result = sum_positive([1, -2, 3, -4, 5])",
+        "print(result)  # Expected: 9",
+      ],
+      bugLines:[{ line:5, explanation:"บรรทัด 5: ใช้ '-' แทน '+' → total = total + num" }]
+    },
+    {
+      title:"Login Comparison Bug", lang:"PY", filename:"auth.py",
+      scenario:"ฟังก์ชัน check_login() ควรคืน True เมื่อ username/password ถูกต้อง แต่ login ไม่ผ่านเลย",
+      lines:[
+        "VALID_USER = 'admin'",
+        "VALID_PASS = 'secret123'",
+        "",
+        "def check_login(username, password):",
+        "    if username = VALID_USER:",     // BUG: = instead of ==
+        "        if password == VALID_PASS:",
+        "            return True",
+        "    return False",
+        "",
+        "print(check_login('admin', 'secret123'))",
+      ],
+      bugLines:[{ line:5, explanation:"บรรทัด 5: ใช้ '=' (assignment) แทน '==' (comparison) → SyntaxError" }]
+    },
+    {
+      title:"Find Max Bug", lang:"JS", filename:"array_utils.js",
+      scenario:"findMax() ควร return ค่าที่มากที่สุดใน array แต่กลับ return ค่าแรกเสมอ",
+      lines:[
+        "function findMax(arr) {",
+        "    let max = arr[0];",
+        "    for (let i = 0; i < arr.length; i++) {",
+        "        if (arr[i] < max) {",          // BUG: < should be >
+        "            max = arr[i];",
+        "        }",
+        "    }",
+        "    return max;",
+        "}",
+        "",
+        "console.log(findMax([3, 7, 1, 9, 2])); // Expected: 9",
+      ],
+      bugLines:[{ line:4, explanation:"บรรทัด 4: เงื่อนไข 'arr[i] < max' ผิด → ควรเป็น 'arr[i] > max'" }]
+    },
+  ],
+
+  medium: [
+    {
+      title:"Infinite Loop Bug", lang:"PY", filename:"counter.py",
+      scenario:"countdown() ควรนับถอยหลังจาก n ถึง 0 แต่โปรแกรมค้างไม่จบ (infinite loop)",
+      lines:[
+        "def countdown(n):",
+        "    result = []",
+        "    while n >= 0:",
+        "        result.append(n)",
+        "        n == n - 1",               // BUG: == should be =
+        "    return result",
+        "",
+        "def print_countdown(start):",
+        "    nums = countdown(start)",
+        "    for num in nums:",
+        "        print(num, end=' ')",
+        "",
+        "print_countdown(5)",
+      ],
+      bugLines:[{ line:5, explanation:"บรรทัด 5: 'n == n - 1' เป็น comparison ไม่ใช่ assignment → n ไม่ลดค่า ทำให้ infinite loop" }]
+    },
+    {
+      title:"Off-By-One Bug", lang:"JS", filename:"string_utils.js",
+      scenario:"reverseString() ควร return string กลับหัว แต่ผลลัพธ์ขาดตัวอักษรแรก",
+      lines:[
+        "function reverseString(str) {",
+        "    let result = '';",
+        "    for (let i = str.length - 1; i > 0; i--) {",  // BUG: i > 0 should be i >= 0
+        "        result += str[i];",
+        "    }",
+        "    return result;",
+        "}",
+        "",
+        "// Test",
+        "console.log(reverseString('hello'));",
+        "// Expected: 'olleh', Got: 'olle'",
+      ],
+      bugLines:[{ line:3, explanation:"บรรทัด 3: loop condition 'i > 0' ข้ามตัวอักษรที่ index 0 → ควรเป็น 'i >= 0'" }]
+    },
+    {
+      title:"Scope Overwrite Bug", lang:"PY", filename:"calculator.py",
+      scenario:"calculate_total() ควรรวมภาษีและส่วนลด แต่ค่าที่ return ไม่มีภาษีเมื่อมี discount",
+      lines:[
+        "TAX_RATE = 0.07",
+        "",
+        "def calculate_total(price, discount=0):",
+        "    discounted = price - (price * discount)",
+        "    tax = discounted * TAX_RATE",
+        "    total = discounted + tax",
+        "    if discount > 0:",
+        "        total = discounted",   // BUG: overwrites total, removes tax
+        "    return total",
+        "",
+        "print(calculate_total(1000, 0.1))",
+        "# Expected: 963.0  (900 + 7% tax = 963)",
+      ],
+      bugLines:[{ line:8, explanation:"บรรทัด 8: overwrite total = discounted ทำให้ไม่รวม tax เมื่อมี discount → ควรลบบรรทัดนี้ออก" }]
+    },
+  ],
+
+  hard: [
+    {
+      title:"Missing Await (Async Bug)", lang:"JS", filename:"api.js",
+      scenario:"getUserData() ดึงข้อมูล user จาก API แต่กลับ return Promise object และ error handling ไม่ทำงาน",
+      lines:[
+        "async function getUserData(userId) {",
+        "    const res = fetch(`/api/users/${userId}`);",   // BUG: missing await
+        "    if (!res.ok) {",
+        "        throw new Error('HTTP ' + res.status);",
+        "    }",
+        "    const data = await res.json();",
+        "    return data;",
+        "}",
+        "",
+        "async function displayUser(id) {",
+        "    try {",
+        "        const user = getUserData(id);",            // BUG: missing await
+        "        console.log(user.name);",
+        "    } catch(e) {",
+        "        console.error('Error:', e);",
+        "    }",
+        "}",
+        "",
+        "displayUser(42);",
+      ],
+      bugLines:[
+        { line:2,  explanation:"บรรทัด 2: ขาด 'await' หน้า fetch() → res เป็น Promise ไม่ใช่ Response, res.ok = undefined" },
+        { line:12, explanation:"บรรทัด 12: ขาด 'await' หน้า getUserData(id) → user เป็น Promise, user.name = undefined" },
+      ]
+    },
+    {
+      title:"Class Variable Shared + Wrong Key", lang:"PY", filename:"cart.py",
+      scenario:"Cart หลาย instance แชร์ items เดียวกัน และ get_total() โยน KeyError",
+      lines:[
+        "class Cart:",
+        "    items = []",               // BUG: class-level mutable (shared)
+        "",
+        "    def __init__(self, user):",
+        "        self.user = user",
+        "",
+        "    def add_item(self, name, price, qty):",
+        "        self.items.append({'name': name, 'price': price, 'qty': qty})",
+        "",
+        "    def get_total(self):",
+        "        total = 0",
+        "        for item in self.items:",
+        "            total += item['price'] * item['quantity']",   // BUG: wrong key 'quantity' vs 'qty'
+        "        return total",
+        "",
+        "c1 = Cart('alice')",
+        "c1.add_item('Book', 250, 2)",
+        "print(Cart('bob').items)  # Expected [] but shows Book",
+      ],
+      bugLines:[
+        { line:2,  explanation:"บรรทัด 2: 'items = []' เป็น class variable → ทุก instance แชร์ list เดียวกัน → ย้ายไปใน __init__: self.items = []" },
+        { line:13, explanation:"บรรทัด 13: ใช้ key 'quantity' แต่ add_item เก็บ 'qty' → KeyError, ควรเป็น item['qty']" },
+      ]
+    },
+    {
+      title:"SQL Injection + Wrong Sort", lang:"PY", filename:"db_service.py",
+      scenario:"get_recent_active_users() มีช่องโหว่ SQL Injection และเรียงข้อมูลผิดทิศ",
+      lines:[
+        "import sqlite3",
+        "from datetime import datetime, timedelta",
+        "",
+        "def get_recent_active_users(db_path, days=30):",
+        "    conn = sqlite3.connect(db_path)",
+        "    cursor = conn.cursor()",
+        "    cutoff = datetime.now() - timedelta(days=days)",
+        "    cutoff_str = cutoff.strftime('%Y-%m-%d')",
+        "",
+        "    query = f'''",
+        "        SELECT * FROM users",
+        "        WHERE is_active = 1",
+        "        AND last_login > '{cutoff_str}'",    // BUG: SQL Injection
+        "        ORDER BY last_login ASC",             // BUG: should be DESC
+        "    '''",
+        "    cursor.execute(query)",
+        "    return cursor.fetchall()",
+      ],
+      bugLines:[
+        { line:13, explanation:"บรรทัด 13: f-string ใน SQL → SQL Injection → ควรใช้ parameterized query: WHERE last_login > ?" },
+        { line:14, explanation:"บรรทัด 14: ASC เรียงเก่า→ใหม่ → ควรเป็น DESC เพื่อให้ recent users ขึ้นก่อน" },
+      ]
+    },
+  ],
+};
+
+/* ─── STATE ─── */
+const S = {
+  level:null, questions:[], qIdx:0, score:0,
+  bugsFound:0, attempts:0,
+  selLine:null, foundLines:[],
+  timerSec:300, timerInterval:null, timeLeft:0,
+};
+
+/* ─── START ─── */
+function selectLevel(lvl) {
+  S.level = lvl;
+  document.querySelectorAll('.level-card').forEach(c => c.classList.remove('selected'));
+  document.querySelector('.level-card.'+lvl).classList.add('selected');
+  const btn = document.getElementById('btn-start');
+  btn.disabled = false;
+  btn.textContent = 'START ' + lvl.toUpperCase() + ' →';
+}
+
+function startGame() {
+  if (!S.level) return;
+  const pool = shuffle([...QUESTIONS[S.level]]);
+  S.questions = pool.slice(0,3);
+  S.qIdx=0; S.score=0; S.bugsFound=0; S.attempts=0; S.timerSec=300;
+
+  document.getElementById('q-total').textContent = S.questions.length;
+  document.getElementById('level-badge').textContent =
+    {easy:'🟢 EASY', medium:'🟡 MEDIUM', hard:'🔴 HARD'}[S.level];
+
+  showScreen('screen-game');
+  loadQuestion();
+  startTimer();
+}
+
+function shuffle(arr) {
+  for (let i=arr.length-1;i>0;i--) {
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+
+/* ─── TIMER ─── */
+function startTimer() {
+  clearInterval(S.timerInterval);
+  S.timerInterval = setInterval(() => {
+    S.timerSec--;
+    updateTimer();
+    if (S.timerSec<=0) { clearInterval(S.timerInterval); endGame(true); }
+  }, 1000);
+}
+
+function updateTimer() {
+  const m=Math.floor(S.timerSec/60), s=S.timerSec%60;
+  const disp=document.getElementById('timer-display');
+  const bar =document.getElementById('timer-bar');
+  disp.textContent=`${m}:${s.toString().padStart(2,'0')}`;
+  bar.style.width=(S.timerSec/300*100)+'%';
+  disp.className='timer-display'+(S.timerSec<=60?' danger':S.timerSec<=120?' warning':'');
+  bar.className='timer-bar'+(S.timerSec<=60?' danger':S.timerSec<=120?' warning':'');
+}
+
+/* ─── LOAD QUESTION ─── */
+function loadQuestion() {
+  const q=S.questions[S.qIdx];
+  S.selLine=null; S.foundLines=[];
+  document.getElementById('q-num').textContent=S.qIdx+1;
+  document.getElementById('code-title').textContent=q.title;
+  document.getElementById('code-lang').textContent=q.lang;
+  document.getElementById('code-filename').textContent=q.filename;
+  document.getElementById('scenario-text').textContent=q.scenario;
+  document.getElementById('code-hint').textContent=`🐛 หา ${q.bugLines.length} bug${q.bugLines.length>1?'s':''}`;
+  document.getElementById('btn-confirm').disabled=true;
+
+  const slots=document.getElementById('bug-slots');
+  slots.innerHTML='';
+  for(let i=0;i<q.bugLines.length;i++) {
+    const sl=document.createElement('div');
+    sl.className='bug-slot'; sl.id=`slot-${i}`; sl.textContent='🐛';
+    slots.appendChild(sl);
+  }
+  document.getElementById('answer-log').innerHTML=
+    '<div class="log-entry info"><span>ℹ</span><span>คลิกบรรทัดที่มี bug แล้วกด confirm</span></div>';
+
+  renderCode(q);
+  document.getElementById('score-display').textContent=S.score;
+}
+
+/* ─── RENDER CODE ─── */
+function renderCode(q) {
+  const lnEl=document.getElementById('line-numbers');
+  const clEl=document.getElementById('code-lines');
+  lnEl.innerHTML=''; clEl.innerHTML='';
+  q.lines.forEach((raw,idx)=>{
+    const line=raw.replace(/\s*\/\/.*$/,'');
+    const ln=document.createElement('span');
+    ln.textContent=idx+1; lnEl.appendChild(ln);
+    const cl=document.createElement('div');
+    cl.className='code-line'; cl.dataset.line=idx+1;
+    cl.innerHTML=highlight(line);
+    cl.addEventListener('click',()=>selectLine(idx+1,cl));
+    clEl.appendChild(cl);
+  });
+}
+
+function highlight(code) {
+  if(!code.trim()) return '&nbsp;';
+  let s=escHtml(code);
+  ['def ','return ','if ','else:','elif ','for ','while ','import ','from ','class ','in ',
+   'async ','await ','function ','const ','let ','var ','new ','try ','catch','throw '].forEach(kw=>{
+    s=s.replace(new RegExp('\\b'+kw.trim()+'\\b','g'),m=>`<span class="kw">${m}</span>`);
+  });
+  s=s.replace(/(&quot;|&#39;|`)(.*?)(\1)/g,'<span class="str">$1$2$3</span>');
+  s=s.replace(/\b(\d+\.?\d*)\b/g,'<span class="num">$1</span>');
+  s=s.replace(/(#.*)$/,'<span class="cmt">$1</span>');
+  return s;
+}
+function escHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+/* ─── SELECT LINE ─── */
+function selectLine(ln,el) {
+  if(S.foundLines.includes(ln)) return;
+  if(S.selLine===ln) {
+    S.selLine=null; el.classList.remove('selected-bug');
+    document.getElementById('btn-confirm').disabled=true; return;
+  }
+  if(S.selLine!==null) {
+    const prev=document.querySelector(`.code-line[data-line="${S.selLine}"]`);
+    if(prev) prev.classList.remove('selected-bug');
+  }
+  S.selLine=ln; el.classList.add('selected-bug');
+  document.getElementById('btn-confirm').disabled=false;
+}
+
+/* ─── CONFIRM ─── */
+function confirmBug() {
+  if(S.selLine===null) return;
+  const q=S.questions[S.qIdx];
+  const el=document.querySelector(`.code-line[data-line="${S.selLine}"]`);
+  S.attempts++;
+  const match=q.bugLines.find(b=>b.line===S.selLine);
+  if(match) {
+    S.score+=50; S.bugsFound++;
+    S.foundLines.push(S.selLine);
+    el.classList.remove('selected-bug'); el.classList.add('correct-bug');
+    const slot=document.getElementById(`slot-${S.foundLines.length-1}`);
+    if(slot){slot.classList.add('found');slot.textContent='✓';}
+    addLog('correct',`Line ${S.selLine}: Bug Found! +50 pts`);
+    flash('green');
+    S.selLine=null;
+    document.getElementById('btn-confirm').disabled=true;
+    document.getElementById('score-display').textContent=S.score;
+    if(S.foundLines.length===q.bugLines.length) {
+      S.score+=20;
+      addLog('correct','ALL BUGS FOUND! +20 bonus');
+      document.getElementById('score-display').textContent=S.score;
+      setTimeout(()=>nextQuestion(),1200);
+    }
+  } else {
+    S.score=Math.max(0,S.score-10);
+    el.classList.remove('selected-bug'); el.classList.add('wrong-line');
+    setTimeout(()=>el.classList.remove('wrong-line'),400);
+    S.selLine=null;
+    document.getElementById('btn-confirm').disabled=true;
+    addLog('wrong',`Line ${S.selLine||'?'}: Not a bug. -10 pts`);
+    flash('red'); showPenalty();
+    document.getElementById('score-display').textContent=S.score;
+  }
+}
+
+/* ─── NAV ─── */
+function nextQuestion() {
+  S.qIdx++;
+  if(S.qIdx>=S.questions.length) endGame(false);
+  else loadQuestion();
+}
+
+function endGame(timeout) {
+  clearInterval(S.timerInterval);
+  S.timeLeft=S.timerSec;
+  showResult(timeout);
+}
+
+/* ─── RESULT ─── */
+function showResult(timeout) {
+  const total=S.questions.reduce((s,q)=>s+q.bugLines.length,0);
+  const acc=S.attempts>0?Math.round(S.bugsFound/S.attempts*100):0;
+  const head=document.getElementById('result-heading');
+  if(timeout){
+    head.textContent="TIME'S UP!"; head.style.color='var(--neon-orange)';
+  } else {
+    head.textContent='GAME CLEAR!';
+    head.style.background='linear-gradient(135deg,var(--neon-green),var(--neon-blue))';
+    head.style.webkitBackgroundClip='text'; head.style.webkitTextFillColor='transparent';
+  }
+  animNum('result-score-num',0,S.score,1200);
+  document.getElementById('stat-bugs').textContent=`${S.bugsFound}/${total}`;
+  document.getElementById('stat-acc').textContent=acc+'%';
+  document.getElementById('stat-time').textContent=S.timeLeft+'s';
+
+  const rb=document.getElementById('rank-box');
+  const rt=document.getElementById('rank-text');
+  rb.className='rank-box';
+  const pct=total>0?S.bugsFound/total:0;
+  if(pct===1&&acc>=80){ rb.classList.add('rank-s'); rt.textContent='S RANK — Master Debugger! ทีมงานอยากคุยด้วย 🏆'; }
+  else if(pct>=0.67)  { rb.classList.add('rank-a'); rt.textContent='A RANK — Solid Dev Skills! เยี่ยมมาก'; }
+  else if(pct>=0.34)  { rb.classList.add('rank-b'); rt.textContent='B RANK — Good Effort! ฝึกต่อได้เลย'; }
+  else                { rb.classList.add('rank-c'); rt.textContent='C RANK — Keep Practicing! ลองใหม่อีกรอบ'; }
+
+  const rl=document.getElementById('review-list'); rl.innerHTML='';
+  S.questions.forEach((q,qi)=>{
+    q.bugLines.forEach(b=>{
+      const found=S.foundLines.includes(b.line) && qi===S.qIdx-1
+        || (qi<S.qIdx && true); // simplified: show all as found if question passed
+      // more accurate: track per-question
+      const item=document.createElement('div');
+      item.className='review-item no';
+      item.innerHTML=`<div class="review-icon">❌</div>
+        <div class="review-text"><strong>Q${qi+1}: ${q.title}</strong>${b.explanation}</div>`;
+      rl.appendChild(item);
+    });
+  });
+
+  showScreen('screen-result');
+}
+
+function animNum(id,from,to,dur) {
+  const el=document.getElementById(id); const start=performance.now();
+  const tick=now=>{ const p=Math.min((now-start)/dur,1); el.textContent=Math.round(from+(to-from)*(1-Math.pow(1-p,3))); if(p<1)requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+
+/* ─── UI HELPERS ─── */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+function addLog(type,msg) {
+  const log=document.getElementById('answer-log');
+  const e=document.createElement('div');
+  e.className='log-entry '+type;
+  e.innerHTML=`<span>${type==='correct'?'✓':'✗'}</span><span>${msg}</span>`;
+  log.appendChild(e); log.scrollTop=log.scrollHeight;
+}
+function flash(color) {
+  const fl=document.getElementById('flash');
+  fl.className=`flash-overlay ${color} show`;
+  setTimeout(()=>fl.classList.remove('show'),200);
+}
+function showPenalty() {
+  const p=document.getElementById('penaltyPop');
+  p.classList.add('show');
+  setTimeout(()=>p.classList.remove('show'),1000);
+}
+function confirmQuit() {
+  if(confirm('ออกจากเกมส์?')) { clearInterval(S.timerInterval); goStart(); }
+}
+function goStart() { showScreen('screen-start'); }
+function restartSame() { if(S.level) startGame(); }
+</script>
+</body>
+</html>

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tech Booth Games — COOP FAIR 2025</title>
+<link rel="stylesheet" href="css/theme.css">
+<style>
+  /* ─── LOBBY SPECIFIC ─── */
+  .lobby-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 60px 20px 60px;
+    gap: 40px;
+    position: relative;
+    z-index: 1;
+  }
+
+  header { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+
+  h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(32px, 7vw, 64px);
+    font-weight: 900;
+    line-height: 1.05;
+    background: linear-gradient(135deg, var(--neon-green), var(--neon-blue));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle { font-size: 16px; color: var(--muted); font-weight: 300; letter-spacing: 0.5px; }
+  .subtitle strong { color: var(--neon-orange); font-weight: 600; }
+
+  /* ─── GAME CARDS ─── */
+  .game-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+    width: 100%;
+    max-width: 960px;
+  }
+
+  .game-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .game-card:hover { transform: translateY(-6px); }
+  .game-card.g1:hover { box-shadow: 0 12px 48px rgba(0,255,136,0.15); border-color: var(--neon-green); }
+  .game-card.g2:hover { box-shadow: 0 12px 48px rgba(0,212,255,0.15); border-color: var(--neon-blue); }
+  .game-card.g3:hover { box-shadow: 0 12px 48px rgba(255,107,53,0.15); border-color: var(--neon-orange); }
+
+  .card-top-bar { height: 3px; }
+  .g1 .card-top-bar { background: linear-gradient(90deg, var(--neon-green), transparent); }
+  .g2 .card-top-bar { background: linear-gradient(90deg, var(--neon-blue), transparent); }
+  .g3 .card-top-bar { background: linear-gradient(90deg, var(--neon-orange), transparent); }
+
+  .card-body { padding: 28px; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+
+  .card-num {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--muted);
+  }
+
+  .card-icon { font-size: 44px; line-height: 1; }
+
+  .card-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .g1 .card-title { color: var(--neon-green); }
+  .g2 .card-title { color: var(--neon-blue); }
+  .g3 .card-title { color: var(--neon-orange); }
+
+  .card-tagline { font-size: 14px; color: #94a3b8; line-height: 1.6; flex: 1; }
+
+  .card-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .card-footer {
+    padding: 16px 28px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(0,0,0,0.2);
+  }
+
+  .card-cta {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: gap 0.2s;
+  }
+  .g1 .card-cta { color: var(--neon-green); }
+  .g2 .card-cta { color: var(--neon-blue); }
+  .g3 .card-cta { color: var(--neon-orange); }
+  .game-card:hover .card-cta { gap: 14px; }
+
+  .card-meta { font-size: 11px; color: var(--muted); font-family: 'Orbitron', monospace; letter-spacing: 1px; }
+
+  /* ─── SCOREBOARD TEASER ─── */
+  .bottom-row {
+    display: flex;
+    gap: 16px;
+    width: 100%;
+    max-width: 960px;
+    flex-wrap: wrap;
+  }
+
+  .info-strip {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 20px 28px;
+    flex: 1;
+    min-width: 220px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .info-strip .strip-icon { font-size: 32px; }
+
+  .strip-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .strip-val {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  /* ─── SCAN LINE EFFECT ─── */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── POWER INDICATOR ─── */
+  .power-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+  }
+  .power-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--neon-green);
+    box-shadow: 0 0 10px var(--neon-green);
+    animation: blink 1.8s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+</style>
+</head>
+<body>
+
+<div class="lobby-wrap">
+
+  <header>
+    <div class="power-row">
+      <div class="power-dot"></div>
+      SYSTEM ONLINE — TECH BOOTH v1.0
+    </div>
+    <div class="badge">🎮 COOP FAIR 2025</div>
+    <h1>TECH CHALLENGE<br>STATION</h1>
+    <p class="subtitle">แสดงทักษะของคุณ — หา <strong>Dev</strong> & <strong>BA</strong> เข้าทีม</p>
+  </header>
+
+  <!-- GAME CARDS -->
+  <div class="game-grid">
+
+    <a class="game-card g1" href="game1/index.html">
+      <div class="card-top-bar"></div>
+      <div class="card-body">
+        <div class="card-num">GAME // 01</div>
+        <div class="card-icon">🔧</div>
+        <div class="card-title">DEBUG RACE</div>
+        <div class="card-tagline">หา Bug ในโค้ดจริงให้ได้มากที่สุดภายใน 5 นาที — วัดทักษะ Dev โดยตรง</div>
+        <div class="card-tags">
+          <span class="tag tag-green">DEV</span>
+          <span class="tag tag-orange">⏱ 5 MIN</span>
+          <span class="tag tag-purple">SOLO</span>
+        </div>
+      </div>
+      <div class="card-footer">
+        <div class="card-meta">Easy / Medium / Hard</div>
+        <div class="card-cta">PLAY NOW →</div>
+      </div>
+    </a>
+
+    <a class="game-card g2" href="game2/index.html">
+      <div class="card-top-bar"></div>
+      <div class="card-body">
+        <div class="card-num">GAME // 02</div>
+        <div class="card-icon">📋</div>
+        <div class="card-title">FLOW ARCHITECT</div>
+        <div class="card-tagline">เรียงลำดับ Flow จาก Requirement จริง — วัดความคิด BA ด้าน Process Design</div>
+        <div class="card-tags">
+          <span class="tag tag-blue">BA</span>
+          <span class="tag tag-orange">⏱ 7 MIN</span>
+          <span class="tag tag-purple">SOLO</span>
+        </div>
+      </div>
+      <div class="card-footer">
+        <div class="card-meta">3 Scenarios / Level</div>
+        <div class="card-cta">PLAY NOW →</div>
+      </div>
+    </a>
+
+    <a class="game-card g3" href="game3/index.html">
+      <div class="card-top-bar"></div>
+      <div class="card-body">
+        <div class="card-num">GAME // 03</div>
+        <div class="card-icon">🧩</div>
+        <div class="card-title">LOGIC BOX</div>
+        <div class="card-tagline">ไขปริศนา IT Logic จากการ์ด — เก็บแสตมป์ครบ 5 ใบ ได้ Fast Track!</div>
+        <div class="card-tags">
+          <span class="tag tag-green">DEV</span>
+          <span class="tag tag-blue">BA</span>
+          <span class="tag tag-orange">⏱ 3 MIN</span>
+        </div>
+      </div>
+      <div class="card-footer">
+        <div class="card-meta">Stamp Collection System</div>
+        <div class="card-cta">PLAY NOW →</div>
+      </div>
+    </a>
+
+  </div>
+
+  <!-- BOTTOM INFO STRIPS -->
+  <div class="bottom-row">
+    <div class="info-strip">
+      <div class="strip-icon">🏆</div>
+      <div>
+        <div class="strip-label">Top Score Wins</div>
+        <div class="strip-val">ของรางวัลสำหรับผู้เข้าร่วม</div>
+      </div>
+    </div>
+    <div class="info-strip">
+      <div class="strip-icon">⚡</div>
+      <div>
+        <div class="strip-label">Stamp Pass</div>
+        <div class="strip-val">รับสแตมป์ในทุกการเข้าร่วม</div>
+      </div>
+    </div>
+    <div class="info-strip">
+      <div class="strip-icon">🤝</div>
+      <div>
+        <div class="strip-label">We're Hiring</div>
+        <div class="strip-val">Dev & BA — สหกิจ / Full Time</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>TECH BOOTH — COOP FAIR 2025 / ALL GAMES BY CLAUDE CODE</footer>
+
+</body>
+</html>

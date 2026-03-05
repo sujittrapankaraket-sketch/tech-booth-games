@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOGIC BOX — Game 03</title>
+<link rel="stylesheet" href="../css/theme.css">
+<style>
+  /* ─── LOBBY / START ─── */
+  #screen-start {
+    align-items:center; justify-content:center;
+    text-align:center; padding:48px 20px; gap:32px;
+  }
+  .back-link {
+    position:absolute; top:24px; left:24px;
+    font-family:'Orbitron',monospace; font-size:10px; letter-spacing:2px;
+    color:var(--muted); text-decoration:none; display:flex; align-items:center; gap:6px; transition:color 0.2s;
+  }
+  .back-link:hover { color:var(--neon-orange); }
+
+  .start-title {
+    font-family:'Orbitron',monospace;
+    font-size:clamp(36px,8vw,72px); font-weight:900; line-height:1;
+    background:linear-gradient(135deg,var(--neon-orange),var(--neon-purple));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  }
+
+  .start-sub { font-size:16px; color:var(--muted); max-width:480px; line-height:1.7; }
+  .start-sub strong { color:var(--neon-orange); }
+
+  /* stamp display on start */
+  .stamp-preview {
+    display:flex; gap:10px; justify-content:center; flex-wrap:wrap;
+  }
+  .stamp-prev-item {
+    width:52px; height:52px; border:1px solid var(--border); background:var(--panel);
+    display:flex; align-items:center; justify-content:center;
+    font-size:24px; position:relative;
+  }
+
+  .mode-grid { display:flex; gap:16px; flex-wrap:wrap; justify-content:center; max-width:700px; }
+  .mode-card {
+    flex:1; min-width:180px; max-width:220px;
+    background:var(--panel); border:1px solid var(--border); padding:24px 20px;
+    cursor:pointer; transition:all 0.2s; position:relative; overflow:hidden; text-align:left;
+  }
+  .mode-card::before { content:''; position:absolute; top:0;left:0;right:0; height:2px; }
+  .mode-card.m-mix::before    { background:var(--neon-orange); }
+  .mode-card.m-algo::before   { background:var(--neon-green); }
+  .mode-card.m-system::before { background:var(--neon-purple); }
+  .mode-card:hover { transform:translateY(-4px); }
+  .mode-card.m-mix:hover    { border-color:var(--neon-orange); box-shadow:0 8px 32px rgba(255,107,53,0.15); }
+  .mode-card.m-algo:hover   { border-color:var(--neon-green); box-shadow:0 8px 32px rgba(0,255,136,0.15); }
+  .mode-card.m-system:hover { border-color:var(--neon-purple); box-shadow:0 8px 32px rgba(179,71,255,0.15); }
+  .mode-card.selected.m-mix    { border-color:var(--neon-orange); background:rgba(255,107,53,0.07); }
+  .mode-card.selected.m-algo   { border-color:var(--neon-green);  background:rgba(0,255,136,0.07); }
+  .mode-card.selected.m-system { border-color:var(--neon-purple); background:rgba(179,71,255,0.07); }
+
+  .mode-icon  { font-size:32px; margin-bottom:10px; }
+  .mode-title { font-family:'Orbitron',monospace; font-size:13px; font-weight:700; margin-bottom:6px; }
+  .m-mix .mode-title    { color:var(--neon-orange); }
+  .m-algo .mode-title   { color:var(--neon-green); }
+  .m-system .mode-title { color:var(--neon-purple); }
+  .mode-desc { font-size:13px; color:var(--muted); line-height:1.5; }
+
+  /* ─── GAME SCREEN ─── */
+  #screen-game { padding:0; }
+
+  .game-body {
+    display:grid; grid-template-columns:1fr 280px; flex:1;
+  }
+  @media(max-width:760px){ .game-body{grid-template-columns:1fr;} .stamp-sidebar{order:-1;} }
+
+  /* CARD PANE */
+  .card-pane {
+    padding:32px 24px; display:flex; flex-direction:column;
+    align-items:center; gap:24px; overflow-y:auto;
+  }
+
+  /* question card */
+  .q-card {
+    width:100%; max-width:600px;
+    background:var(--panel); border:1px solid var(--border); position:relative;
+    overflow:hidden; animation:fadeInUp 0.35s ease;
+  }
+  .q-card::before { content:''; position:absolute; top:0;left:0;right:0; height:2px; }
+  .q-card.cat-algo   ::before { background:var(--neon-green); }
+  .q-card.cat-network::before { background:var(--neon-blue); }
+  .q-card.cat-db     ::before { background:var(--neon-yellow); }
+  .q-card.cat-logic  ::before { background:var(--neon-orange); }
+  .q-card.cat-system ::before { background:var(--neon-purple); }
+
+  .q-card-header {
+    display:flex; align-items:center; gap:12px; padding:16px 20px;
+    border-bottom:1px solid var(--border); background:rgba(0,0,0,0.2);
+  }
+  .q-cat-icon { font-size:20px; }
+  .q-cat-label { font-family:'Orbitron',monospace; font-size:10px; letter-spacing:2px; color:var(--muted); }
+  .q-num-label { margin-left:auto; font-family:'Orbitron',monospace; font-size:11px; color:var(--muted); }
+
+  .q-card-body { padding:24px; }
+  .q-text {
+    font-size:16px; color:var(--text); line-height:1.8; margin-bottom:20px;
+    font-weight:400;
+  }
+  .q-text code {
+    font-family:'Fira Code',monospace; background:var(--code-bg);
+    padding:2px 8px; font-size:14px; color:var(--neon-green); border:1px solid var(--border);
+  }
+
+  /* Answer options */
+  .options-grid {
+    display:flex; flex-direction:column; gap:8px;
+  }
+  .option-btn {
+    width:100%; text-align:left; padding:14px 18px;
+    background:var(--code-bg); border:1px solid var(--border);
+    font-size:14px; color:#cbd5e1; cursor:pointer; transition:all 0.2s;
+    font-family:'Sarabun',sans-serif; line-height:1.5; display:flex; gap:12px; align-items:flex-start;
+  }
+  .option-btn:hover { border-color:var(--neon-orange); background:rgba(255,107,53,0.05); }
+  .option-btn:disabled { cursor:default; }
+  .option-btn.selected  { border-color:var(--neon-orange); background:rgba(255,107,53,0.08); }
+  .option-btn.correct   { border-color:var(--neon-green);  background:rgba(0,255,136,0.08); color:var(--neon-green); }
+  .option-btn.wrong     { border-color:var(--neon-red);    background:rgba(255,71,87,0.08);  color:var(--neon-red); }
+  .option-key {
+    font-family:'Orbitron',monospace; font-size:11px; font-weight:700; color:var(--muted);
+    flex-shrink:0; width:20px;
+  }
+
+  /* explanation */
+  .explanation-box {
+    margin-top:16px; padding:16px; font-size:13px; line-height:1.7; border:1px solid;
+    display:none;
+  }
+  .explanation-box.show { display:block; }
+  .explanation-box.correct { border-color:rgba(0,255,136,0.3); background:rgba(0,255,136,0.05); color:#94a3b8; }
+  .explanation-box.wrong   { border-color:rgba(255,71,87,0.3);  background:rgba(255,71,87,0.05);  color:#94a3b8; }
+  .explanation-box strong  { color:var(--text); display:block; margin-bottom:6px; }
+
+  /* next btn */
+  .next-btn {
+    font-family:'Orbitron',monospace; font-size:12px; letter-spacing:2px; padding:14px 32px;
+    background:var(--neon-orange); color:#000; border:none; cursor:pointer; font-weight:700;
+    text-transform:uppercase; transition:all 0.2s; display:none;
+    box-shadow:0 0 20px rgba(255,107,53,0.4);
+  }
+  .next-btn.show { display:inline-block; }
+  .next-btn:hover { box-shadow:0 0 36px rgba(255,107,53,0.7); transform:scale(1.03); }
+
+  /* ─── STAMP SIDEBAR ─── */
+  .stamp-sidebar {
+    background:var(--panel); border-left:1px solid var(--border);
+    padding:24px; display:flex; flex-direction:column; gap:20px; overflow-y:auto;
+  }
+
+  .stamp-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+  .stamp-cell {
+    aspect-ratio:1; border:1px solid var(--border); background:var(--code-bg);
+    display:flex; align-items:center; justify-content:center; font-size:20px;
+    transition:all 0.4s; position:relative;
+  }
+  .stamp-cell.earned {
+    border-color:var(--neon-orange); background:rgba(255,107,53,0.1);
+    box-shadow:0 0 16px rgba(255,107,53,0.3); animation:stampPop 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes stampPop { 0%{transform:scale(0) rotate(-20deg)} 100%{transform:scale(1) rotate(0)} }
+
+  .stamp-info {
+    background:var(--code-bg); border:1px solid var(--border);
+    padding:14px;
+  }
+  .stamp-info-row { display:flex; justify-content:space-between; font-size:13px; padding:6px 0; border-bottom:1px solid var(--border); }
+  .stamp-info-row:last-child { border-bottom:none; }
+  .stamp-info-row .lbl { color:var(--muted); }
+  .stamp-info-row .val { font-family:'Orbitron',monospace; color:var(--neon-orange); }
+
+  .milestone-box {
+    background:rgba(255,107,53,0.05); border:1px solid rgba(255,107,53,0.2); padding:14px;
+    font-size:12px; color:#94a3b8; line-height:1.7;
+  }
+  .milestone-box strong { color:var(--neon-orange); display:block; font-size:10px; font-family:'Orbitron',monospace; letter-spacing:2px; margin-bottom:8px; }
+
+  /* question count */
+  .q-counter-wrap { text-align:center; padding:8px 0; }
+  .q-counter-num { font-family:'Orbitron',monospace; font-size:32px; font-weight:700; color:var(--neon-orange); }
+  .q-counter-lbl { font-size:11px; color:var(--muted); }
+
+  /* ─── RESULT ─── */
+  #screen-result { align-items:center; justify-content:center; padding:40px 20px; gap:28px; text-align:center; }
+  .result-title  { font-family:'Orbitron',monospace; font-size:clamp(24px,5vw,52px); font-weight:900; }
+  .result-stats  { display:flex; gap:20px; flex-wrap:wrap; justify-content:center; }
+  .result-actions{ display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+
+  /* big stamp display */
+  .result-stamps {
+    display:flex; gap:12px; flex-wrap:wrap; justify-content:center; max-width:300px;
+  }
+  .result-stamp {
+    width:52px; height:52px; border:1px solid; display:flex; align-items:center;
+    justify-content:center; font-size:24px; transition:all 0.2s;
+  }
+  .result-stamp.earned { border-color:var(--neon-orange); background:rgba(255,107,53,0.1); box-shadow:0 0 16px rgba(255,107,53,0.3); }
+  .result-stamp.empty  { border-color:var(--border); background:var(--code-bg); opacity:0.4; }
+
+  .topbar-left  { display:flex; align-items:center; gap:16px; }
+  .topbar-center{ display:flex; align-items:center; gap:20px; }
+  .topbar-right { display:flex; gap:8px; }
+  .q-badge { font-family:'Orbitron',monospace; font-size:11px; letter-spacing:2px; color:var(--muted); }
+  .q-badge span { color:var(--text); }
+</style>
+</head>
+<body>
+
+<div class="flash-overlay" id="flash"></div>
+
+<!-- ══════════ START ══════════ -->
+<div class="screen active" id="screen-start">
+  <a class="back-link" href="../index.html">← LOBBY</a>
+  <div class="badge" style="border-color:var(--neon-orange);color:var(--neon-orange);">🧩 GAME 03</div>
+  <div class="start-title">LOGIC<br>BOX</div>
+  <p class="start-sub">ตอบคำถาม IT Logic ให้ถูกต้อง — เก็บ <strong>Stamp</strong> ให้ครบ 5 ใบ รับ Fast Track!</p>
+
+  <div style="display:flex;flex-direction:column;gap:8px;align-items:center;">
+    <div style="font-family:'Orbitron',monospace;font-size:10px;letter-spacing:3px;color:var(--muted);">STAMP REWARD SYSTEM</div>
+    <div class="stamp-preview">
+      <div class="stamp-prev-item">🟠<span style="position:absolute;bottom:2px;right:4px;font-size:9px;font-family:'Orbitron',monospace;color:var(--muted);">×1</span></div>
+      <div class="stamp-prev-item" style="border-color:var(--neon-yellow);background:rgba(255,211,42,0.07);">⭐<span style="position:absolute;bottom:2px;right:4px;font-size:9px;font-family:'Orbitron',monospace;color:var(--neon-yellow);">×3</span></div>
+      <div class="stamp-prev-item" style="border-color:var(--neon-orange);background:rgba(255,107,53,0.07);">🏆<span style="position:absolute;bottom:2px;right:4px;font-size:9px;font-family:'Orbitron',monospace;color:var(--neon-orange);">×5</span></div>
+    </div>
+    <div style="font-size:12px;color:var(--muted);">1 stamp/ข้อที่ถูก · 3 stamps = ของที่ระลึก · 5 stamps = Fast Track สมัครงาน</div>
+  </div>
+
+  <div class="mode-grid">
+    <div class="mode-card m-mix" onclick="selectMode('mix')">
+      <div class="mode-icon">🎲</div>
+      <div class="mode-title">MIX MODE</div>
+      <div class="mode-desc">คำถามหลากหลาย — Algorithm, Network, DB, System Design, Logic</div>
+    </div>
+    <div class="mode-card m-algo" onclick="selectMode('algo')">
+      <div class="mode-icon">🔢</div>
+      <div class="mode-title">ALGO & CODE</div>
+      <div class="mode-desc">เน้นคำถาม Coding, Algorithm, Data Structure</div>
+    </div>
+    <div class="mode-card m-system" onclick="selectMode('system')">
+      <div class="mode-icon">🌐</div>
+      <div class="mode-title">SYSTEM & DB</div>
+      <div class="mode-desc">เน้น System Design, Network, Database, Architecture</div>
+    </div>
+  </div>
+
+  <button class="btn-primary" id="btn-start" onclick="startGame()" disabled
+          style="background:transparent;border:1px solid var(--neon-orange);color:var(--neon-orange);box-shadow:0 0 24px rgba(255,107,53,0.3);">
+    เลือก Mode ก่อน →
+  </button>
+</div>
+
+<!-- ══════════ GAME ══════════ -->
+<div class="screen" id="screen-game">
+
+  <div class="game-topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo" style="color:var(--neon-orange);">🧩 LOGIC BOX</div>
+      <div class="divider-v"></div>
+      <div class="q-badge">Q <span id="q-cur">1</span> / <span id="q-max">10</span></div>
+      <div class="q-badge" id="mode-badge"></div>
+    </div>
+    <div class="topbar-center">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="font-family:'Orbitron',monospace;font-size:10px;letter-spacing:2px;color:var(--muted);">TIME</div>
+        <div class="timer-display" id="timer-display" style="color:var(--neon-orange);">3:00</div>
+      </div>
+      <div class="timer-bar-wrap"><div class="timer-bar" id="timer-bar" style="background:var(--neon-orange);"></div></div>
+      <div style="font-family:'Orbitron',monospace;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;">
+        STAMPS <span style="font-size:18px;font-weight:700;color:var(--neon-orange);" id="stamp-count">0</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn-sm" onclick="confirmQuit()">QUIT</button>
+    </div>
+  </div>
+
+  <div class="game-body">
+    <!-- Card Pane -->
+    <div class="card-pane">
+      <!-- Question Card -->
+      <div class="q-card" id="q-card">
+        <div class="q-card-header">
+          <div class="q-cat-icon" id="q-cat-icon">🔢</div>
+          <div class="q-cat-label" id="q-cat-label">CATEGORY</div>
+          <div class="q-num-label" id="q-num-label">1 / 10</div>
+        </div>
+        <div class="q-card-body">
+          <div class="q-text" id="q-text">—</div>
+          <div class="options-grid" id="options-grid"></div>
+          <div class="explanation-box" id="explanation-box"></div>
+        </div>
+      </div>
+
+      <!-- Timer per question -->
+      <div style="width:100%;max-width:600px;">
+        <div style="display:flex;justify-content:space-between;font-family:'Orbitron',monospace;font-size:10px;letter-spacing:2px;color:var(--muted);margin-bottom:6px;">
+          <span>QUESTION TIMER</span><span id="q-timer-text">3:00</span>
+        </div>
+        <div style="height:3px;background:var(--border);width:100%;">
+          <div id="q-timer-bar" style="height:100%;background:var(--neon-orange);transition:width 1s linear;width:100%;"></div>
+        </div>
+      </div>
+
+      <button class="next-btn" id="next-btn" onclick="nextQuestion()">NEXT QUESTION →</button>
+    </div>
+
+    <!-- Stamp Sidebar -->
+    <div class="stamp-sidebar">
+      <div class="sidebar-section">
+        <div class="section-label" style="--neon-green:var(--neon-orange);">Your Stamps</div>
+        <div class="stamp-grid" id="stamp-grid"></div>
+      </div>
+
+      <div class="q-counter-wrap">
+        <div class="q-counter-num" id="correct-count">0</div>
+        <div class="q-counter-lbl">ตอบถูกแล้ว</div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-label" style="--neon-green:var(--neon-orange);">Stats</div>
+        <div class="stamp-info">
+          <div class="stamp-info-row"><span class="lbl">ตอบไปแล้ว</span><span class="val" id="si-answered">0</span></div>
+          <div class="stamp-info-row"><span class="lbl">ถูก</span><span class="val" id="si-correct">0</span></div>
+          <div class="stamp-info-row"><span class="lbl">ผิด</span><span class="val" id="si-wrong">0</span></div>
+          <div class="stamp-info-row"><span class="lbl">Accuracy</span><span class="val" id="si-acc">—</span></div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-label" style="--neon-green:var(--neon-orange);">Rewards</div>
+        <div class="milestone-box">
+          <strong>MILESTONES</strong>
+          🟠 1 stamp = เริ่มต้น<br>
+          ⭐ 3 stamps = ของที่ระลึก<br>
+          🏆 5 stamps = Fast Track<br>
+          🌟 8 stamps = VIP Interview
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ RESULT ══════════ -->
+<div class="screen" id="screen-result">
+  <div class="result-title" id="result-heading"></div>
+
+  <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+    <div style="font-family:'Orbitron',monospace;font-size:11px;letter-spacing:3px;color:var(--muted);">STAMPS COLLECTED</div>
+    <div class="result-stamps" id="result-stamps"></div>
+  </div>
+
+  <div class="result-stats">
+    <div class="stat-card"><div class="stat-val" id="r-stamps" style="color:var(--neon-orange);">0</div><div class="stat-label">Stamps</div></div>
+    <div class="stat-card"><div class="stat-val" id="r-correct" style="color:var(--neon-green);">0</div><div class="stat-label">ตอบถูก</div></div>
+    <div class="stat-card"><div class="stat-val" id="r-acc" style="color:var(--neon-blue);">0%</div><div class="stat-label">Accuracy</div></div>
+  </div>
+
+  <div class="rank-box" id="rank-box" style="--neon-green:var(--neon-orange);">
+    <div class="rank-label">REWARD LEVEL</div>
+    <div class="rank-text" id="rank-text">—</div>
+  </div>
+
+  <div class="result-actions">
+    <button class="btn-primary" onclick="restartSame()" style="background:transparent;border:1px solid var(--neon-orange);color:var(--neon-orange);box-shadow:0 0 24px rgba(255,107,53,0.3);">PLAY AGAIN</button>
+    <button class="btn-ghost" onclick="goStart()">CHANGE MODE</button>
+    <a class="btn-ghost" href="../index.html">← LOBBY</a>
+  </div>
+</div>
+
+<footer>LOGIC BOX — TECH BOOTH v1.0 / COOP FAIR 2025</footer>
+
+<script>
+/* ─── QUESTION BANK ─── */
+const BANK = {
+  algo: [
+    {
+      cat:'algo', icon:'🔢', label:'ALGORITHM',
+      text:'Bubble Sort เรียง array [5, 3, 8, 1] — ต้องทำกี่ pass จึง sort เสร็จสมบูรณ์?',
+      options:['1 pass','2 passes','3 passes','4 passes'],
+      answer:2, // 3 passes (0-indexed)
+      explanation:'Bubble Sort ต้องทำ n-1 = 3 passes สำหรับ 4 elements ในกรณี worst case [5,3,8,1] → Pass1:[3,5,1,8] → Pass2:[3,1,5,8] → Pass3:[1,3,5,8]'
+    },
+    {
+      cat:'algo', icon:'🔢', label:'ALGORITHM',
+      text:'Binary Search บน sorted array ขนาด 1,000 elements — worst case ต้องเปรียบเทียบกี่ครั้ง?',
+      options:['10 ครั้ง','1,000 ครั้ง','500 ครั้ง','100 ครั้ง'],
+      answer:0,
+      explanation:'Binary Search มี time complexity O(log n) — log₂(1000) ≈ 10 การเปรียบเทียบ ซึ่งเร็วมากเมื่อเทียบกับ Linear Search O(n)'
+    },
+    {
+      cat:'algo', icon:'🔢', label:'DATA STRUCTURE',
+      text:'โครงสร้างข้อมูลใดเหมาะที่สุดสำหรับ Undo/Redo ใน text editor?',
+      options:['Queue (FIFO)','Stack (LIFO)','Linked List','Hash Map'],
+      answer:1,
+      explanation:'Stack (LIFO) เหมาะที่สุด — push เมื่อ do action, pop เมื่อ undo ทำงานได้เป็นธรรมชาติกับการย้อนกลับลำดับล่าสุดก่อน'
+    },
+    {
+      cat:'algo', icon:'🔢', label:'COMPLEXITY',
+      text:'ฟังก์ชันนี้มี time complexity เป็นอะไร?\n<code>for i in range(n): for j in range(n): print(i,j)</code>',
+      options:['O(n)','O(n log n)','O(n²)','O(2ⁿ)'],
+      answer:2,
+      explanation:'Loop ซ้อน 2 ชั้น (n × n) = O(n²) — ถ้า n=100 จะทำงาน 10,000 ครั้ง Nested loops มักเป็น O(n²)'
+    },
+    {
+      cat:'algo', icon:'🔢', label:'RECURSION',
+      text:'Fibonacci(5) = ? โดย Fibonacci(n) = Fibonacci(n-1) + Fibonacci(n-2), F(0)=0, F(1)=1',
+      options:['3','5','8','13'],
+      answer:1,
+      explanation:'F(0)=0, F(1)=1, F(2)=1, F(3)=2, F(4)=3, F(5)=5 — Fibonacci เป็นตัวอย่าง recursion คลาสสิก แต่ naive recursion มี O(2ⁿ)'
+    },
+  ],
+
+  system: [
+    {
+      cat:'network', icon:'🌐', label:'NETWORK',
+      text:'ping ไปที่ server ไม่ได้ แต่ traceroute ผ่านได้ถึง hop สุดท้าย — ปัญหาน่าจะอยู่ที่ไหน?',
+      options:['ปัญหา routing ระหว่างทาง','Server block ICMP (ping) แต่ยังรับ traffic อื่น','DNS ไม่ resolve','Internet connection หลุด'],
+      answer:1,
+      explanation:'traceroute ผ่านครบทุก hop = routing ปกติ แต่ ping (ICMP Echo) ไม่ได้ = server หรือ firewall block ICMP โดยเฉพาะ แต่ TCP/UDP traffic อื่นอาจยังทำงานได้'
+    },
+    {
+      cat:'db', icon:'🗄', label:'DATABASE',
+      text:'SQL JOIN vs UNION ต่างกันอย่างไร? เลือกข้อที่อธิบายถูกต้อง',
+      options:[
+        'JOIN รวม columns (แนวนอน), UNION รวม rows (แนวตั้ง)',
+        'JOIN รวม rows (แนวตั้ง), UNION รวม columns (แนวนอน)',
+        'เหมือนกัน แต่ต่างแค่ syntax',
+        'JOIN ใช้กับ NoSQL, UNION ใช้กับ SQL เท่านั้น',
+      ],
+      answer:0,
+      explanation:'JOIN รวม 2 ตารางตาม key ร่วม = เพิ่ม columns (แนวนอน) | UNION stack rows จาก 2 query ที่มี schema เหมือนกัน = เพิ่ม rows (แนวตั้ง)'
+    },
+    {
+      cat:'system', icon:'📦', label:'SYSTEM DESIGN',
+      text:'URL Shortener ที่รองรับ 1 ล้าน users/day — component ไหนสำคัญที่สุดในการ scale?',
+      options:[
+        'ใช้ SQL Database เพียงอย่างเดียว',
+        'Cache layer (Redis) + Database + Load Balancer',
+        'เพิ่ม RAM ให้ server เดียว (Vertical Scaling)',
+        'ใช้ NoSQL เท่านั้น',
+      ],
+      answer:1,
+      explanation:'Cache (Redis) เก็บ short→long URL ที่ hit บ่อย / DB เก็บ permanent mapping / Load Balancer กระจาย traffic — Horizontal scaling รับ load ได้ดีกว่า Vertical'
+    },
+    {
+      cat:'system', icon:'📦', label:'SYSTEM DESIGN',
+      text:'REST API ใช้ HTTP method อะไรสำหรับการ "สร้างทรัพยากรใหม่"?',
+      options:['GET','PUT','POST','PATCH'],
+      answer:2,
+      explanation:'POST = สร้าง resource ใหม่ | GET = อ่านข้อมูล | PUT = แทนที่ resource ทั้งหมด | PATCH = อัปเดตบางส่วน — REST convention สำคัญสำหรับ API design'
+    },
+    {
+      cat:'db', icon:'🗄', label:'DATABASE',
+      text:'Database Index ช่วยอะไร? และมีข้อเสียอะไรบ้าง?',
+      options:[
+        'เร็วขึ้นทุก operation ไม่มีข้อเสีย',
+        'ทำให้ SELECT เร็วขึ้น แต่ INSERT/UPDATE/DELETE ช้าลง และใช้พื้นที่เพิ่ม',
+        'เร็วขึ้นเฉพาะ INSERT ไม่มีผลต่อ SELECT',
+        'ลด disk space แต่ทำให้ query ช้าลง',
+      ],
+      answer:1,
+      explanation:'Index เหมือน "สารบัญ" — ทำให้ SELECT (read) เร็วมาก แต่ทุกครั้งที่ INSERT/UPDATE/DELETE ระบบต้องอัปเดต index ด้วย → write ช้าลง + ใช้ disk เพิ่ม'
+    },
+  ],
+
+  logic: [
+    {
+      cat:'logic', icon:'🧮', label:'LOGIC PUZZLE',
+      text:'ปัญหา Monty Hall: มีประตู 3 บาน รางวัลอยู่หลัง 1 บาน เลือกบาน 1 → host เปิดบาน 3 (ว่าง) → ควร "เปลี่ยน" ไปบาน 2 ไหม?',
+      options:[
+        'ไม่ควรเปลี่ยน — โอกาสเท่ากัน 50/50',
+        'ควรเปลี่ยน — โอกาสชนะเพิ่มเป็น 2/3',
+        'ไม่ควรเปลี่ยน — บาน 1 มีโอกาสสูงกว่า',
+        'ไม่มีผลต่อโอกาส',
+      ],
+      answer:1,
+      explanation:'ควรเปลี่ยนเสมอ! ตอนเลือกครั้งแรก P(ถูก)=1/3, P(ผิด)=2/3 เมื่อ host เปิดบานว่าง — ถ้าเปลี่ยน P(ชนะ)=2/3, ถ้าไม่เปลี่ยน P(ชนะ)=1/3 ยังคงเดิม'
+    },
+    {
+      cat:'logic', icon:'🧮', label:'LOGIC',
+      text:'ถ้า A→B และ B→C เป็นจริง แล้ว A=True, C=False เป็นไปได้ไหม?',
+      options:['เป็นไปได้','เป็นไปไม่ได้','ขึ้นอยู่กับ B','ไม่มีข้อมูลเพียงพอ'],
+      answer:1,
+      explanation:'ถ้า A=True → B=True (จาก A→B) → C=True (จาก B→C) ดังนั้น C ต้องเป็น True ไม่สามารถเป็น False ได้ — Transitive property ของ logical implication'
+    },
+    {
+      cat:'algo', icon:'🔢', label:'BIT OPERATION',
+      text:'5 XOR 3 = ? (XOR = เปรียบ bit ทีละตำแหน่ง ถ้าต่างกัน=1 เหมือนกัน=0)',
+      options:['6','8','2','15'],
+      answer:0,
+      explanation:'5 = 101 ในเลขฐาน 2, 3 = 011 → XOR: 101 ⊕ 011 = 110 = 6 — XOR มีประโยชน์มากใน cryptography, swap without temp variable, และ hashing'
+    },
+  ],
+};
+
+const ALL_QUESTIONS = [...BANK.algo, ...BANK.system, ...BANK.logic];
+
+/* ─── STATE ─── */
+const S = {
+  mode: null,
+  questions: [],
+  qIdx: 0,
+  stamps: 0,
+  correct: 0,
+  wrong: 0,
+  timerSec: 180,   // global 3 min per question × 10
+  qTimerSec: 180,
+  qTimerMax: 180,
+  timerInterval: null,
+  answered: false,
+};
+
+const MAX_Q = 10;
+
+/* ─── MODE SELECT ─── */
+function selectMode(mode) {
+  S.mode=mode;
+  document.querySelectorAll('.mode-card').forEach(c=>c.classList.remove('selected'));
+  document.querySelector('.mode-card.m-'+mode).classList.add('selected');
+  const btn=document.getElementById('btn-start');
+  btn.disabled=false;
+  const labels={mix:'MIX MODE',algo:'ALGO & CODE',system:'SYSTEM & DB'};
+  btn.textContent='START '+labels[mode]+' →';
+}
+
+/* ─── START ─── */
+function startGame() {
+  if(!S.mode) return;
+
+  let pool;
+  if(S.mode==='mix')    pool=[...ALL_QUESTIONS];
+  else if(S.mode==='algo')   pool=[...BANK.algo,...BANK.logic];
+  else pool=[...BANK.system,...BANK.logic];
+
+  // shuffle and take MAX_Q
+  shuffle(pool);
+  S.questions=pool.slice(0,MAX_Q);
+  S.qIdx=0; S.stamps=0; S.correct=0; S.wrong=0;
+
+  document.getElementById('q-max').textContent=MAX_Q;
+  document.getElementById('mode-badge').textContent=
+    {mix:'🎲 MIX',algo:'🔢 ALGO',system:'🌐 SYSTEM'}[S.mode];
+
+  initStampGrid();
+  showScreen('screen-game');
+  loadQuestion();
+}
+
+function shuffle(arr) {
+  for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; }
+  return arr;
+}
+
+/* ─── STAMP GRID ─── */
+function initStampGrid() {
+  const sg=document.getElementById('stamp-grid'); sg.innerHTML='';
+  for(let i=0;i<10;i++) {
+    const c=document.createElement('div');
+    c.className='stamp-cell'; c.id=`stamp-${i}`; c.textContent='';
+    sg.appendChild(c);
+  }
+  document.getElementById('stamp-count').textContent=0;
+  updateStats();
+}
+
+function addStamp() {
+  S.stamps++;
+  const cell=document.getElementById(`stamp-${S.stamps-1}`);
+  if(cell) { cell.textContent='🟠'; cell.classList.add('earned'); }
+  document.getElementById('stamp-count').textContent=S.stamps;
+  updateStats();
+
+  // milestone pop
+  if(S.stamps===3) showMilestone('⭐ 3 Stamps! ได้ของที่ระลึกแล้ว!');
+  if(S.stamps===5) showMilestone('🏆 5 Stamps! Fast Track สมัครงาน!');
+  if(S.stamps===8) showMilestone('🌟 8 Stamps! VIP Interview!');
+}
+
+function showMilestone(msg) {
+  const box=document.querySelector('.milestone-box');
+  const orig=box.innerHTML;
+  box.innerHTML=`<strong style="font-size:13px;letter-spacing:1px;color:var(--neon-orange);">🎉 MILESTONE!</strong>${msg}`;
+  box.style.background='rgba(255,107,53,0.15)'; box.style.borderColor='rgba(255,107,53,0.5)';
+  setTimeout(()=>{ box.innerHTML=orig; box.style.background=''; box.style.borderColor=''; },3000);
+}
+
+function updateStats() {
+  const total=S.correct+S.wrong;
+  document.getElementById('correct-count').textContent=S.correct;
+  document.getElementById('si-answered').textContent=total;
+  document.getElementById('si-correct').textContent=S.correct;
+  document.getElementById('si-wrong').textContent=S.wrong;
+  document.getElementById('si-acc').textContent=total>0?Math.round(S.correct/total*100)+'%':'—';
+}
+
+/* ─── LOAD QUESTION ─── */
+function loadQuestion() {
+  if(S.qIdx>=S.questions.length) { endGame(); return; }
+  const q=S.questions[S.qIdx];
+  S.answered=false;
+
+  document.getElementById('q-cur').textContent=S.qIdx+1;
+  document.getElementById('q-num-label').textContent=`${S.qIdx+1} / ${MAX_Q}`;
+  document.getElementById('q-cat-icon').textContent=q.icon;
+  document.getElementById('q-cat-label').textContent=q.label;
+  document.getElementById('next-btn').className='next-btn';
+  document.getElementById('explanation-box').className='explanation-box';
+
+  // Render question text (support <code>)
+  document.getElementById('q-text').innerHTML=q.text.replace(/\n/g,'<br>');
+
+  // Render options
+  const grid=document.getElementById('options-grid'); grid.innerHTML='';
+  const keys=['A','B','C','D'];
+  q.options.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='option-btn';
+    btn.innerHTML=`<span class="option-key">${keys[i]}</span><span>${opt}</span>`;
+    btn.onclick=()=>selectAnswer(i,btn,q);
+    grid.appendChild(btn);
+  });
+
+  // Per-question timer (3 min)
+  S.qTimerSec=180; S.qTimerMax=180;
+  clearInterval(S.timerInterval);
+  S.timerInterval=setInterval(()=>{
+    S.qTimerSec--;
+    updateQTimer();
+    if(S.qTimerSec<=0){ clearInterval(S.timerInterval); timeoutQuestion(q); }
+  },1000);
+  updateQTimer();
+
+  // also update topbar timer
+  document.getElementById('timer-display').textContent='3:00';
+  document.getElementById('timer-bar').style.width='100%';
+}
+
+function updateQTimer() {
+  const m=Math.floor(S.qTimerSec/60),s=S.qTimerSec%60;
+  const txt=`${m}:${s.toString().padStart(2,'0')}`;
+  document.getElementById('q-timer-text').textContent=txt;
+  document.getElementById('timer-display').textContent=txt;
+  const pct=S.qTimerSec/S.qTimerMax*100;
+  document.getElementById('q-timer-bar').style.width=pct+'%';
+  document.getElementById('timer-bar').style.width=pct+'%';
+  const disp=document.getElementById('timer-display');
+  disp.className='timer-display'+(S.qTimerSec<=30?' danger':S.qTimerSec<=60?' warning':'');
+}
+
+function timeoutQuestion(q) {
+  if(S.answered) return;
+  S.answered=true; S.wrong++;
+  document.querySelectorAll('.option-btn').forEach(b=>b.disabled=true);
+  highlightAnswer(q.answer,'timeout');
+  showExplanation(q,'timeout');
+  updateStats();
+  document.getElementById('next-btn').className='next-btn show';
+}
+
+/* ─── SELECT ANSWER ─── */
+function selectAnswer(idx, btn, q) {
+  if(S.answered) return;
+  S.answered=true;
+  clearInterval(S.timerInterval);
+  document.querySelectorAll('.option-btn').forEach(b=>b.disabled=true);
+
+  if(idx===q.answer) {
+    btn.className='option-btn correct';
+    S.correct++; addStamp();
+    flash('green');
+    showExplanation(q,'correct');
+  } else {
+    btn.className='option-btn wrong';
+    S.wrong++;
+    flash('red');
+    highlightAnswer(q.answer,'');
+    showExplanation(q,'wrong');
+  }
+  updateStats();
+  document.getElementById('next-btn').className='next-btn show';
+}
+
+function highlightAnswer(ansIdx,type) {
+  const btns=document.querySelectorAll('.option-btn');
+  if(btns[ansIdx]) btns[ansIdx].className='option-btn correct';
+}
+
+function showExplanation(q,type) {
+  const box=document.getElementById('explanation-box');
+  const icon=type==='correct'?'✅':type==='timeout'?'⏱':'❌';
+  box.className='explanation-box show '+(type==='correct'?'correct':'wrong');
+  box.innerHTML=`<strong>${icon} ${type==='correct'?'ถูกต้อง!':type==='timeout'?'หมดเวลา!':'ผิด!'}</strong>${q.explanation}`;
+}
+
+function flash(color) {
+  const fl=document.getElementById('flash');
+  fl.className=`flash-overlay ${color} show`;
+  setTimeout(()=>fl.classList.remove('show'),200);
+}
+
+/* ─── NEXT / END ─── */
+function nextQuestion() {
+  S.qIdx++;
+  if(S.qIdx>=S.questions.length) endGame();
+  else loadQuestion();
+}
+
+function endGame() {
+  clearInterval(S.timerInterval);
+  showResult();
+}
+
+function showResult() {
+  const total=S.correct+S.wrong;
+  const acc=total>0?Math.round(S.correct/total*100):0;
+
+  const head=document.getElementById('result-heading');
+  head.textContent='GAME OVER!';
+  head.style.background='linear-gradient(135deg,var(--neon-orange),var(--neon-purple))';
+  head.style.webkitBackgroundClip='text'; head.style.webkitTextFillColor='transparent';
+
+  document.getElementById('r-stamps').textContent=S.stamps;
+  document.getElementById('r-correct').textContent=S.correct;
+  document.getElementById('r-acc').textContent=acc+'%';
+
+  // Stamp display
+  const rs=document.getElementById('result-stamps'); rs.innerHTML='';
+  for(let i=0;i<10;i++) {
+    const d=document.createElement('div');
+    d.className='result-stamp '+(i<S.stamps?'earned':'empty');
+    d.textContent=i<S.stamps?'🟠':'';
+    rs.appendChild(d);
+  }
+
+  // Rank
+  const rb=document.getElementById('rank-box'); const rt=document.getElementById('rank-text');
+  rb.className='rank-box';
+  if(S.stamps>=8)      { rb.classList.add('rank-s'); rt.textContent='🌟 VIP RANK — เก่งมาก! ทีมงานอยากคุยด้วยด่วน!'; }
+  else if(S.stamps>=5) { rb.classList.add('rank-a'); rt.textContent='🏆 FAST TRACK — สมัครงานด่วน! ทักษะดีเยี่ยม'; }
+  else if(S.stamps>=3) { rb.classList.add('rank-b'); rt.textContent='⭐ GOOD JOB — ได้ของที่ระลึก! ลองใหม่เพื่อ Fast Track'; }
+  else                 { rb.classList.add('rank-c'); rt.textContent='🟠 KEEP TRYING — ลองใหม่อีกรอบ! ทุกคำถามมีคำอธิบาย'; }
+
+  showScreen('screen-result');
+}
+
+/* ─── UTILS ─── */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+function confirmQuit() {
+  if(confirm('ออกจากเกมส์?')){ clearInterval(S.timerInterval); goStart(); }
+}
+function goStart()    { showScreen('screen-start'); }
+function restartSame(){ if(S.mode) startGame(); }
+</script>
+</body>
+</html>

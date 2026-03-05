@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FLOW ARCHITECT — Game 02</title>
+<link rel="stylesheet" href="../css/theme.css">
+<style>
+  /* ─── START ─── */
+  #screen-start {
+    align-items: center; justify-content: center;
+    text-align: center; padding: 48px 20px; gap: 32px;
+  }
+  .back-link {
+    position:absolute; top:24px; left:24px;
+    font-family:'Orbitron',monospace; font-size:10px; letter-spacing:2px;
+    color:var(--muted); text-decoration:none; display:flex; align-items:center; gap:6px; transition:color 0.2s;
+  }
+  .back-link:hover { color: var(--neon-blue); }
+
+  .start-title {
+    font-family:'Orbitron',monospace;
+    font-size:clamp(36px,8vw,72px);
+    font-weight:900; line-height:1;
+    background:linear-gradient(135deg,var(--neon-blue),var(--neon-purple));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  }
+  .start-sub { font-size:16px; color:var(--muted); max-width:480px; line-height:1.7; }
+  .start-sub strong { color:var(--neon-blue); }
+
+  .scenario-select-grid {
+    display:flex; gap:16px; flex-wrap:wrap; justify-content:center; max-width:900px;
+  }
+  .sc-card {
+    flex:1; min-width:220px; max-width:280px;
+    background:var(--panel); border:1px solid var(--border); padding:24px 20px;
+    cursor:pointer; transition:all 0.2s; position:relative; overflow:hidden; text-align:left;
+  }
+  .sc-card::before { content:''; position:absolute; top:0;left:0;right:0; height:2px; background:var(--neon-blue); opacity:0; transition:opacity 0.2s; }
+  .sc-card:hover { transform:translateY(-4px); border-color:var(--neon-blue); box-shadow:0 8px 32px rgba(0,212,255,0.15); }
+  .sc-card:hover::before { opacity:1; }
+  .sc-card.selected { border-color:var(--neon-blue); background:rgba(0,212,255,0.07); }
+  .sc-card.selected::before { opacity:1; }
+  .sc-level { font-family:'Orbitron',monospace; font-size:10px; letter-spacing:2px; color:var(--muted); margin-bottom:8px; }
+  .sc-icon  { font-size:32px; margin-bottom:10px; }
+  .sc-title { font-family:'Orbitron',monospace; font-size:14px; font-weight:700; color:var(--neon-blue); margin-bottom:8px; }
+  .sc-desc  { font-size:13px; color:#94a3b8; line-height:1.5; margin-bottom:12px; }
+  .sc-meta  { font-family:'Orbitron',monospace; font-size:10px; letter-spacing:1px; color:var(--muted); }
+
+  /* ─── GAME SCREEN ─── */
+  #screen-game { padding:0; }
+
+  .game-body {
+    display:grid; grid-template-columns:1fr 320px; flex:1;
+  }
+  @media(max-width:800px){ .game-body{grid-template-columns:1fr;} .game-sidebar{order:-1;} }
+
+  /* SCENARIO PANE */
+  .scenario-pane { padding:28px; overflow-y:auto; display:flex; flex-direction:column; gap:20px; }
+
+  .req-box {
+    background:rgba(0,212,255,0.05); border:1px solid rgba(0,212,255,0.25);
+    padding:20px 24px;
+  }
+  .req-box .req-label {
+    font-family:'Orbitron',monospace; font-size:10px; letter-spacing:3px;
+    color:var(--neon-blue); margin-bottom:12px;
+  }
+  .req-box .req-text { font-size:14px; color:#cbd5e1; line-height:1.8; }
+
+  .flow-area-label {
+    font-family:'Orbitron',monospace; font-size:10px; letter-spacing:3px; color:var(--muted);
+    display:flex; align-items:center; gap:8px;
+  }
+  .flow-area-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  /* DROP ZONE */
+  .drop-zone {
+    min-height:200px; border:1px dashed var(--border);
+    background:rgba(255,255,255,0.01); padding:16px;
+    display:flex; flex-direction:column; gap:8px; position:relative; transition:border-color 0.2s;
+  }
+  .drop-zone.drag-over { border-color:var(--neon-blue); background:rgba(0,212,255,0.04); }
+  .drop-zone-hint {
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-family:'Orbitron',monospace; font-size:11px; letter-spacing:2px; color:var(--border);
+    pointer-events:none;
+  }
+
+  /* FLOW STEP CARD */
+  .step-card {
+    background:var(--panel); border:1px solid var(--border); padding:14px 16px;
+    cursor:grab; display:flex; align-items:center; gap:12px; transition:all 0.15s; user-select:none;
+  }
+  .step-card:hover { border-color:var(--neon-blue); background:rgba(0,212,255,0.05); }
+  .step-card.dragging { opacity:0.4; cursor:grabbing; }
+  .step-card.placed   { cursor:grab; }
+  .step-card.correct-place  { border-color:var(--neon-green); background:rgba(0,255,136,0.07); }
+  .step-card.wrong-place    { border-color:var(--neon-red);   background:rgba(255,71,87,0.07); animation:shake 0.3s ease; }
+
+  .step-num {
+    font-family:'Orbitron',monospace; font-size:11px; font-weight:700; color:var(--neon-blue);
+    flex-shrink:0; min-width:24px;
+  }
+  .step-text { font-size:14px; color:#cbd5e1; line-height:1.5; flex:1; }
+  .step-drag-icon { font-size:16px; color:var(--muted); flex-shrink:0; }
+
+  /* STEP POOL */
+  .step-pool {
+    display:flex; flex-direction:column; gap:8px; min-height:60px;
+  }
+
+  /* ─── SIDEBAR ─── */
+  .game-sidebar {
+    background:var(--panel); border-left:1px solid var(--border);
+    padding:24px; display:flex; flex-direction:column; gap:20px; overflow-y:auto;
+  }
+
+  .progress-track { display:flex; gap:6px; }
+  .prog-dot {
+    width:10px; height:10px; border-radius:50%; background:var(--border);
+    transition:all 0.3s;
+  }
+  .prog-dot.done  { background:var(--neon-green); box-shadow:0 0 8px var(--neon-green); }
+  .prog-dot.active{ background:var(--neon-blue);  box-shadow:0 0 8px var(--neon-blue); animation:pulse-dot 1s ease infinite; }
+  @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+  .scoring-card {
+    background:var(--code-bg); border:1px solid var(--border); padding:16px;
+  }
+  .scoring-row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px; }
+  .scoring-row:last-child { border-bottom:none; }
+  .scoring-row .label { color:var(--muted); }
+  .scoring-row .val   { font-family:'Orbitron',monospace; color:var(--neon-blue); }
+
+  .action-area { display:flex; flex-direction:column; gap:8px; margin-top:auto; }
+
+  .btn-check {
+    font-family:'Orbitron',monospace; font-size:12px; letter-spacing:2px; padding:14px;
+    background:transparent; border:1px solid var(--neon-blue); color:var(--neon-blue);
+    cursor:pointer; transition:all 0.2s; text-transform:uppercase; text-align:center;
+  }
+  .btn-check:hover { background:rgba(0,212,255,0.1); box-shadow:0 0 20px rgba(0,212,255,0.2); }
+  .btn-check:disabled { opacity:0.3; cursor:not-allowed; }
+
+  .btn-reset-q {
+    font-family:'Orbitron',monospace; font-size:11px; letter-spacing:2px; padding:10px;
+    background:transparent; border:1px solid var(--border); color:var(--muted);
+    cursor:pointer; transition:all 0.2s; text-transform:uppercase; text-align:center;
+  }
+  .btn-reset-q:hover { border-color:var(--neon-orange); color:var(--neon-orange); }
+
+  /* feedback box */
+  .feedback-box {
+    padding:16px; font-size:13px; line-height:1.7; border:1px solid;
+    display:none;
+  }
+  .feedback-box.show { display:block; }
+  .feedback-box.correct { border-color:rgba(0,255,136,0.4); background:rgba(0,255,136,0.06); color:var(--neon-green); }
+  .feedback-box.partial { border-color:rgba(255,211,42,0.4); background:rgba(255,211,42,0.06); color:var(--neon-yellow); }
+  .feedback-box.wrong   { border-color:rgba(255,71,87,0.4);  background:rgba(255,71,87,0.06);  color:var(--neon-red); }
+
+  /* ─── RESULT ─── */
+  #screen-result { align-items:center; justify-content:center; padding:40px 20px; gap:28px; text-align:center; }
+  .result-title  { font-family:'Orbitron',monospace; font-size:clamp(24px,5vw,52px); font-weight:900; }
+  .result-stats  { display:flex; gap:20px; flex-wrap:wrap; justify-content:center; }
+  .result-actions{ display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+
+  .review-panel { max-width:700px; width:100%; text-align:left; }
+  .review-title { font-family:'Orbitron',monospace; font-size:10px; letter-spacing:3px; color:var(--muted); margin-bottom:12px; text-align:center; }
+  .review-q {
+    background:var(--panel); border:1px solid var(--border); padding:18px 20px; margin-bottom:10px;
+  }
+  .review-q-title { font-family:'Orbitron',monospace; font-size:12px; color:var(--neon-blue); margin-bottom:10px; }
+  .review-steps { display:flex; flex-direction:column; gap:4px; }
+  .review-step { font-size:13px; color:#94a3b8; padding:6px 10px; border-left:2px solid; }
+  .review-step.ok { border-color:var(--neon-green); }
+  .review-step.no { border-color:var(--neon-red); }
+
+  .topbar-left  { display:flex; align-items:center; gap:16px; }
+  .topbar-center{ display:flex; align-items:center; gap:20px; }
+  .topbar-right { display:flex; gap:8px; }
+  .q-badge { font-family:'Orbitron',monospace; font-size:11px; letter-spacing:2px; color:var(--muted); }
+  .q-badge span { color:var(--text); }
+</style>
+</head>
+<body>
+
+<div class="flash-overlay" id="flash"></div>
+
+<!-- ══════════ START ══════════ -->
+<div class="screen active" id="screen-start">
+  <a class="back-link" href="../index.html">← LOBBY</a>
+  <div class="badge" style="border-color:var(--neon-blue);color:var(--neon-blue);">📋 GAME 02</div>
+  <div class="start-title">FLOW<br>ARCHITECT</div>
+  <p class="start-sub">เรียงลำดับขั้นตอนให้ถูกต้อง จาก <strong>Requirement</strong> ที่กำหนด<br>ลากและวางขั้นตอน Flow ให้ครบถ้วนและสมเหตุสมผล</p>
+
+  <div class="scenario-select-grid">
+    <div class="sc-card" onclick="selectScenario(0)">
+      <div class="sc-level">🟢 EASY</div>
+      <div class="sc-icon">🔐</div>
+      <div class="sc-title">LOGIN FLOW</div>
+      <div class="sc-desc">เรียง flow การ Login ของระบบ ตั้งแต่เปิดแอปจนเข้าสู่ระบบสำเร็จ</div>
+      <div class="sc-meta">⏱ 7 MIN · 6 ขั้นตอน</div>
+    </div>
+    <div class="sc-card" onclick="selectScenario(1)">
+      <div class="sc-level">🟡 MEDIUM</div>
+      <div class="sc-icon">🛒</div>
+      <div class="sc-title">ORDER SYSTEM</div>
+      <div class="sc-desc">เรียง flow การสั่งซื้อสินค้าออนไลน์ ตั้งแต่เลือกสินค้าจนได้รับของ</div>
+      <div class="sc-meta">⏱ 7 MIN · 8 ขั้นตอน</div>
+    </div>
+    <div class="sc-card" onclick="selectScenario(2)">
+      <div class="sc-level">🔴 HARD</div>
+      <div class="sc-icon">📅</div>
+      <div class="sc-title">ROOM BOOKING</div>
+      <div class="sc-desc">เรียง flow จองห้องประชุม รวมถึง conflict detection และ error handling</div>
+      <div class="sc-meta">⏱ 7 MIN · 10 ขั้นตอน</div>
+    </div>
+  </div>
+
+  <button class="btn-primary" id="btn-start" onclick="startGame()" disabled
+          style="background:transparent;border:1px solid var(--neon-blue);color:var(--neon-blue);box-shadow:0 0 24px rgba(0,212,255,0.3);">
+    เลือก Scenario ก่อน →
+  </button>
+</div>
+
+<!-- ══════════ GAME ══════════ -->
+<div class="screen" id="screen-game">
+
+  <div class="game-topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo" style="color:var(--neon-blue);">📋 FLOW ARCHITECT</div>
+      <div class="divider-v"></div>
+      <div class="q-badge">SCENARIO <span id="sc-name">—</span></div>
+    </div>
+    <div class="topbar-center">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="font-family:'Orbitron',monospace;font-size:10px;letter-spacing:2px;color:var(--muted);">TIME</div>
+        <div class="timer-display" id="timer-display" style="color:var(--neon-blue);">7:00</div>
+      </div>
+      <div class="timer-bar-wrap"><div class="timer-bar" id="timer-bar" style="background:var(--neon-blue);"></div></div>
+      <div class="score-wrap" style="color:var(--muted);">PTS <span class="val" id="score-display" style="color:var(--neon-blue);">0</span></div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn-sm" onclick="confirmQuit()" style="--hover:var(--neon-red);">QUIT</button>
+    </div>
+  </div>
+
+  <div class="game-body">
+    <!-- Main Pane -->
+    <div class="scenario-pane">
+
+      <!-- Requirement -->
+      <div class="req-box">
+        <div class="req-label">📋 REQUIREMENT</div>
+        <div class="req-text" id="req-text">—</div>
+      </div>
+
+      <!-- Step Pool -->
+      <div>
+        <div class="flow-area-label">🃏 ขั้นตอนทั้งหมด — ลากไปวางใน Flow ด้านล่าง</div>
+        <div style="height:12px;"></div>
+        <div class="step-pool" id="step-pool"></div>
+      </div>
+
+      <!-- Drop Zone -->
+      <div>
+        <div class="flow-area-label">📐 Flow ของคุณ — เรียงตามลำดับที่ถูกต้อง</div>
+        <div style="height:12px;"></div>
+        <div class="drop-zone" id="drop-zone">
+          <div class="drop-zone-hint" id="drop-hint">ลากขั้นตอนมาวางที่นี่</div>
+        </div>
+      </div>
+
+      <!-- Feedback -->
+      <div class="feedback-box" id="feedback-box"></div>
+
+    </div>
+
+    <!-- Sidebar -->
+    <div class="game-sidebar">
+      <div class="sidebar-section">
+        <div class="section-label" style="--neon-green:var(--neon-blue);">Progress</div>
+        <div class="progress-track" id="progress-track"></div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-label" style="--neon-green:var(--neon-blue);">Scoring</div>
+        <div class="scoring-card">
+          <div class="scoring-row"><span class="label">ลำดับถูกต้อง</span><span class="val">+20/step</span></div>
+          <div class="scoring-row"><span class="label">ครบทุกขั้นตอน</span><span class="val">+30 bonus</span></div>
+          <div class="scoring-row"><span class="label">เวลาเหลือ</span><span class="val">+1/วินาที</span></div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-label" style="--neon-green:var(--neon-blue);">Criteria</div>
+        <div style="background:var(--code-bg);border:1px solid var(--border);padding:16px;font-size:13px;color:#94a3b8;line-height:1.8;">
+          <span style="color:var(--neon-blue);font-size:11px;font-family:'Orbitron',monospace;">40%</span> ครบถ้วน<br>
+          <span style="color:var(--neon-blue);font-size:11px;font-family:'Orbitron',monospace;">30%</span> ความเป็นระบบ<br>
+          <span style="color:var(--neon-blue);font-size:11px;font-family:'Orbitron',monospace;">30%</span> สมเหตุสมผล
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-label" style="--neon-green:var(--neon-blue);">Steps Placed</div>
+        <div style="font-family:'Orbitron',monospace;font-size:28px;font-weight:700;color:var(--neon-blue);text-align:center;padding:16px 0;">
+          <span id="placed-count">0</span> / <span id="total-steps">0</span>
+        </div>
+      </div>
+
+      <div class="action-area">
+        <button class="btn-check" id="btn-check" onclick="checkAnswer()" disabled>✓ CHECK FLOW</button>
+        <button class="btn-reset-q" onclick="resetQuestion()">↺ RESET STEPS</button>
+        <button class="btn-skip" style="font-family:'Orbitron',monospace;font-size:11px;letter-spacing:2px;padding:10px;background:transparent;border:1px solid var(--border);color:var(--muted);cursor:pointer;text-transform:uppercase;" onclick="endGame(false)">FINISH →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ RESULT ══════════ -->
+<div class="screen" id="screen-result">
+  <div class="result-title" id="result-heading"></div>
+  <div>
+    <div style="font-family:'Orbitron',monospace;font-size:11px;letter-spacing:3px;color:var(--muted);margin-bottom:8px;">FINAL SCORE</div>
+    <div class="result-score-num" id="result-score-num" style="font-family:'Orbitron',monospace;font-size:clamp(48px,10vw,96px);font-weight:900;background:linear-gradient(135deg,var(--neon-blue),var(--neon-purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;">0</div>
+  </div>
+  <div class="result-stats">
+    <div class="stat-card"><div class="stat-val" id="stat-correct" style="color:var(--neon-blue);">0</div><div class="stat-label">ขั้นตอนถูก</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat-total" style="color:var(--neon-blue);">0</div><div class="stat-label">ขั้นตอนทั้งหมด</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat-time" style="color:var(--neon-blue);">0s</div><div class="stat-label">Time Left</div></div>
+  </div>
+  <div class="rank-box" id="rank-box">
+    <div class="rank-label">PERFORMANCE RANK</div>
+    <div class="rank-text" id="rank-text">—</div>
+  </div>
+  <div class="review-panel">
+    <div class="review-title">FLOW REVIEW — CORRECT ORDER</div>
+    <div id="review-list"></div>
+  </div>
+  <div class="result-actions">
+    <button class="btn-primary" onclick="restartSame()" style="background:transparent;border:1px solid var(--neon-blue);color:var(--neon-blue);box-shadow:0 0 24px rgba(0,212,255,0.3);">PLAY AGAIN</button>
+    <button class="btn-ghost" onclick="goStart()">CHANGE SCENARIO</button>
+    <a class="btn-ghost" href="../index.html">← LOBBY</a>
+  </div>
+</div>
+
+<footer>FLOW ARCHITECT — TECH BOOTH v1.0 / COOP FAIR 2025</footer>
+
+<script>
+/* ─── SCENARIOS ─── */
+const SCENARIOS = [
+  {
+    id:0, name:'LOGIN FLOW', icon:'🔐', timerSec:420,
+    requirement:`ผู้ใช้เปิดแอปพลิเคชัน ต้องการเข้าสู่ระบบด้วย username และ password
+ระบบต้องตรวจสอบข้อมูล และอนุญาตให้เข้าถึงเฉพาะ user ที่ถูกต้อง หากผิดให้แสดงข้อผิดพลาด`,
+    steps: [
+      { id:'s1', text:'ผู้ใช้เปิดแอปพลิเคชัน' },
+      { id:'s2', text:'แสดงหน้า Login Form' },
+      { id:'s3', text:'ผู้ใช้กรอก Username & Password' },
+      { id:'s4', text:'ระบบ validate ข้อมูลที่กรอก (ห้ามว่าง)' },
+      { id:'s5', text:'ตรวจสอบ credentials กับ Database' },
+      { id:'s6', text:'Login สำเร็จ → redirect ไป Dashboard' },
+    ],
+    // correct order = s1, s2, s3, s4, s5, s6
+    correctOrder: ['s1','s2','s3','s4','s5','s6'],
+  },
+  {
+    id:1, name:'ORDER SYSTEM', icon:'🛒', timerSec:420,
+    requirement:`ผู้ใช้ต้องการสั่งซื้อสินค้าจากร้านค้าออนไลน์ ระบบต้องจัดการตั้งแต่การเลือกสินค้า
+ไปจนถึงการยืนยัน Order และแจ้งสถานะให้ผู้ใช้ทราบ`,
+    steps: [
+      { id:'o1', text:'ผู้ใช้ค้นหาและเลือกสินค้า' },
+      { id:'o2', text:'เพิ่มสินค้าลงตะกร้า (Cart)' },
+      { id:'o3', text:'ตรวจสอบ stock สินค้ายังมีอยู่' },
+      { id:'o4', text:'ผู้ใช้ตรวจสอบ Cart และยืนยัน Order' },
+      { id:'o5', text:'กรอกที่อยู่จัดส่งและเลือก shipping' },
+      { id:'o6', text:'เลือกวิธีชำระเงิน' },
+      { id:'o7', text:'ระบบประมวลผลชำระเงิน' },
+      { id:'o8', text:'แสดง Order confirmation + ส่ง email' },
+    ],
+    correctOrder: ['o1','o2','o3','o4','o5','o6','o7','o8'],
+  },
+  {
+    id:2, name:'ROOM BOOKING', icon:'📅', timerSec:420,
+    requirement:`พนักงานต้องการจองห้องประชุม ระบบต้องตรวจสอบว่าห้องว่างหรือไม่
+จัดการ conflict หากมีการจองซ้อน และยืนยันการจองพร้อมแจ้งผู้เกี่ยวข้อง`,
+    steps: [
+      { id:'r1',  text:'พนักงาน login เข้าระบบ' },
+      { id:'r2',  text:'เลือกวันที่ เวลา และจำนวนผู้เข้าร่วม' },
+      { id:'r3',  text:'ระบบค้นหาห้องที่ว่างและจุได้พอ' },
+      { id:'r4',  text:'แสดงรายการห้องที่ available' },
+      { id:'r5',  text:'พนักงานเลือกห้องและกรอก agenda' },
+      { id:'r6',  text:'ระบบตรวจสอบ conflict อีกครั้ง (Double-check)' },
+      { id:'r7',  text:'พบ conflict → แสดงข้อความและเสนอ slot อื่น' },
+      { id:'r8',  text:'ไม่พบ conflict → Lock การจองชั่วคราว 5 นาที' },
+      { id:'r9',  text:'พนักงานยืนยันการจอง' },
+      { id:'r10', text:'ส่ง calendar invite ให้ผู้เกี่ยวข้องทุกคน' },
+    ],
+    correctOrder: ['r1','r2','r3','r4','r5','r6','r7','r8','r9','r10'],
+    // r7 is an alternative path — we'll handle this specially
+    // For simplicity treat r7 as optional/branch — scoring ignores it
+    scoredOrder: ['r1','r2','r3','r4','r5','r6','r8','r9','r10'],
+  },
+];
+
+/* ─── STATE ─── */
+const S = {
+  scenarioIdx: null,
+  scenario: null,
+  score: 0,
+  timerSec: 420,
+  timerInterval: null,
+  timeLeft: 0,
+  dragItem: null,
+  poolItems: [],   // step ids in pool
+  droppedItems: [], // step ids in drop zone (ordered)
+  correctCount: 0,
+};
+
+/* ─── START ─── */
+function selectScenario(idx) {
+  S.scenarioIdx = idx;
+  document.querySelectorAll('.sc-card').forEach((c,i)=>c.classList.toggle('selected',i===idx));
+  const btn=document.getElementById('btn-start');
+  btn.disabled=false;
+  btn.textContent='START ' + SCENARIOS[idx].name + ' →';
+}
+
+function startGame() {
+  if(S.scenarioIdx===null) return;
+  S.scenario = SCENARIOS[S.scenarioIdx];
+  S.score=0; S.timerSec=S.scenario.timerSec; S.droppedItems=[];
+  S.poolItems=[...S.scenario.correctOrder]; // start shuffled
+  shuffle(S.poolItems);
+
+  document.getElementById('sc-name').textContent=S.scenario.name;
+  document.getElementById('total-steps').textContent=S.scenario.steps.length;
+  document.getElementById('placed-count').textContent=0;
+  document.getElementById('score-display').textContent=0;
+  document.getElementById('btn-check').disabled=true;
+
+  // Progress dots (just one scenario here)
+  const pt=document.getElementById('progress-track'); pt.innerHTML='';
+  const dot=document.createElement('div'); dot.className='prog-dot active'; pt.appendChild(dot);
+
+  document.getElementById('req-text').textContent=S.scenario.requirement;
+  renderPool();
+  renderDropZone();
+  document.getElementById('feedback-box').className='feedback-box';
+
+  showScreen('screen-game');
+  startTimer();
+}
+
+function shuffle(arr) {
+  for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; }
+  return arr;
+}
+
+/* ─── TIMER ─── */
+function startTimer() {
+  clearInterval(S.timerInterval);
+  S.timerInterval=setInterval(()=>{
+    S.timerSec--;
+    updateTimer();
+    if(S.timerSec<=0){ clearInterval(S.timerInterval); endGame(true); }
+  },1000);
+}
+
+function updateTimer() {
+  const m=Math.floor(S.timerSec/60),s=S.timerSec%60;
+  const disp=document.getElementById('timer-display');
+  const bar=document.getElementById('timer-bar');
+  disp.textContent=`${m}:${s.toString().padStart(2,'0')}`;
+  bar.style.width=(S.timerSec/S.scenario.timerSec*100)+'%';
+  disp.className='timer-display'+(S.timerSec<=60?' danger':S.timerSec<=120?' warning':'');
+  bar.className='timer-bar'+(S.timerSec<=60?' danger':S.timerSec<=120?' warning':'');
+}
+
+/* ─── RENDER POOL ─── */
+function renderPool() {
+  const pool=document.getElementById('step-pool');
+  pool.innerHTML='';
+  S.poolItems.forEach(id=>{
+    const step=getStep(id);
+    const el=createStepCard(step, false);
+    pool.appendChild(el);
+  });
+}
+
+function renderDropZone() {
+  const dz=document.getElementById('drop-zone');
+  dz.innerHTML='';
+  if(S.droppedItems.length===0) {
+    const hint=document.createElement('div');
+    hint.className='drop-zone-hint';
+    hint.textContent='ลากขั้นตอนมาวางที่นี่';
+    dz.appendChild(hint);
+  }
+  S.droppedItems.forEach((id,i)=>{
+    const step=getStep(id);
+    const el=createStepCard(step, true, i+1);
+    dz.appendChild(el);
+  });
+  document.getElementById('placed-count').textContent=S.droppedItems.length;
+  document.getElementById('btn-check').disabled=S.droppedItems.length<2;
+}
+
+function getStep(id) {
+  return S.scenario.steps.find(s=>s.id===id);
+}
+
+function createStepCard(step, placed, num) {
+  const el=document.createElement('div');
+  el.className='step-card'+(placed?' placed':'');
+  el.dataset.id=step.id;
+  el.draggable=true;
+
+  if(placed) {
+    el.innerHTML=`<div class="step-num">${num}.</div><div class="step-text">${step.text}</div><div class="step-drag-icon">⠿</div>`;
+  } else {
+    el.innerHTML=`<div class="step-drag-icon">⠿</div><div class="step-text">${step.text}</div>`;
+  }
+
+  // Drag events
+  el.addEventListener('dragstart', e=>{
+    S.dragItem={ id:step.id, from: placed?'drop':'pool' };
+    el.classList.add('dragging');
+    e.dataTransfer.effectAllowed='move';
+  });
+  el.addEventListener('dragend', ()=>el.classList.remove('dragging'));
+
+  // Click to move
+  el.addEventListener('click', ()=>{
+    if(placed) { moveToPool(step.id); }
+    else       { moveToDrop(step.id); }
+  });
+
+  return el;
+}
+
+/* ─── DRAG & DROP ─── */
+function setupDropZone() {
+  const dz=document.getElementById('drop-zone');
+  dz.addEventListener('dragover', e=>{
+    e.preventDefault(); dz.classList.add('drag-over');
+  });
+  dz.addEventListener('dragleave', ()=>dz.classList.remove('drag-over'));
+  dz.addEventListener('drop', e=>{
+    e.preventDefault(); dz.classList.remove('drag-over');
+    if(S.dragItem) {
+      if(S.dragItem.from==='pool') moveToDrop(S.dragItem.id);
+      S.dragItem=null;
+    }
+  });
+
+  const pool=document.getElementById('step-pool');
+  pool.addEventListener('dragover', e=>e.preventDefault());
+  pool.addEventListener('drop', e=>{
+    e.preventDefault();
+    if(S.dragItem && S.dragItem.from==='drop') {
+      moveToPool(S.dragItem.id);
+      S.dragItem=null;
+    }
+  });
+}
+
+function moveToDrop(id) {
+  if(S.droppedItems.includes(id)) return;
+  S.poolItems=S.poolItems.filter(x=>x!==id);
+  S.droppedItems.push(id);
+  renderPool(); renderDropZone();
+  document.getElementById('feedback-box').className='feedback-box';
+}
+
+function moveToPool(id) {
+  S.droppedItems=S.droppedItems.filter(x=>x!==id);
+  if(!S.poolItems.includes(id)) S.poolItems.push(id);
+  renderPool(); renderDropZone();
+  document.getElementById('feedback-box').className='feedback-box';
+}
+
+function resetQuestion() {
+  S.droppedItems=[];
+  S.poolItems=[...S.scenario.correctOrder];
+  shuffle(S.poolItems);
+  renderPool(); renderDropZone();
+  document.getElementById('feedback-box').className='feedback-box';
+}
+
+/* ─── CHECK ─── */
+function checkAnswer() {
+  const correct=S.scenario.correctOrder;
+  const placed=S.droppedItems;
+  let rightCount=0;
+
+  // Score each correctly placed step
+  placed.forEach((id,i)=>{
+    if(id===correct[i]) rightCount++;
+  });
+
+  const total=correct.length;
+  const pct=rightCount/total;
+  S.correctCount=rightCount;
+  S.score=rightCount*20;
+  if(rightCount===total) S.score+=30; // bonus
+  document.getElementById('score-display').textContent=S.score;
+
+  const fb=document.getElementById('feedback-box');
+  fb.className='feedback-box show';
+  if(pct===1) {
+    fb.className+=' correct';
+    fb.innerHTML=`<strong>✅ Perfect Flow!</strong> ทุกขั้นตอนถูกต้องและครบถ้วน +${S.score} pts`;
+    flash('green');
+    setTimeout(()=>endGame(false),1500);
+  } else if(pct>=0.6) {
+    fb.className+=' partial';
+    fb.innerHTML=`<strong>⚠ Almost!</strong> ถูก ${rightCount}/${total} ขั้นตอน — ลองปรับ order อีกครั้ง (+${S.score} pts so far)`;
+  } else {
+    fb.className+=' wrong';
+    fb.innerHTML=`<strong>❌ Try Again</strong> ถูกเพียง ${rightCount}/${total} ขั้นตอน — ดู requirement อีกครั้งแล้วเรียงใหม่`;
+  }
+}
+
+function flash(color) {
+  const fl=document.getElementById('flash');
+  fl.className=`flash-overlay ${color} show`;
+  setTimeout(()=>fl.classList.remove('show'),200);
+}
+
+/* ─── END ─── */
+function endGame(timeout) {
+  clearInterval(S.timerInterval);
+  S.timeLeft=S.timerSec;
+  if(!timeout) S.score+=S.timeLeft; // time bonus
+  showResult(timeout);
+}
+
+function showResult(timeout) {
+  const correct=S.scenario.correctOrder;
+  const total=correct.length;
+  const placed=S.droppedItems;
+  let rightCount=0;
+  placed.forEach((id,i)=>{ if(id===correct[i]) rightCount++; });
+
+  const head=document.getElementById('result-heading');
+  if(timeout){ head.textContent="TIME'S UP!"; head.style.color='var(--neon-orange)'; }
+  else {
+    head.textContent='SUBMITTED!';
+    head.style.background='linear-gradient(135deg,var(--neon-blue),var(--neon-purple))';
+    head.style.webkitBackgroundClip='text'; head.style.webkitTextFillColor='transparent';
+  }
+
+  animNum('result-score-num',0,S.score,1200);
+  document.getElementById('stat-correct').textContent=`${rightCount}/${total}`;
+  document.getElementById('stat-total').textContent=total;
+  document.getElementById('stat-time').textContent=S.timeLeft+'s';
+
+  const rb=document.getElementById('rank-box'); const rt=document.getElementById('rank-text');
+  rb.className='rank-box';
+  const pct=rightCount/total;
+  if(pct===1)      { rb.classList.add('rank-s'); rt.textContent='S RANK — Perfect Flow Architect! ทีมงานอยากคุยด้วย 🏆'; }
+  else if(pct>=0.8){ rb.classList.add('rank-a'); rt.textContent='A RANK — Strong BA Thinking! เยี่ยมมาก'; }
+  else if(pct>=0.5){ rb.classList.add('rank-b'); rt.textContent='B RANK — Good Structure! ฝึก edge case เพิ่ม'; }
+  else             { rb.classList.add('rank-c'); rt.textContent='C RANK — Keep Practicing! ลองใหม่อีกรอบ'; }
+
+  // Review
+  const rl=document.getElementById('review-list'); rl.innerHTML='';
+  const div=document.createElement('div'); div.className='review-q';
+  div.innerHTML=`<div class="review-q-title">📋 ${S.scenario.name} — CORRECT ORDER</div><div class="review-steps"></div>`;
+  const rs=div.querySelector('.review-steps');
+  correct.forEach((id,i)=>{
+    const step=getStep(id);
+    const userIdx=placed.indexOf(id);
+    const ok=userIdx===i;
+    const item=document.createElement('div');
+    item.className='review-step '+(ok?'ok':'no');
+    item.textContent=`${i+1}. ${step.text}${ok?'' :' ← ผิดตำแหน่ง'}`;
+    rs.appendChild(item);
+  });
+  rl.appendChild(div);
+
+  showScreen('screen-result');
+}
+
+function animNum(id,from,to,dur) {
+  const el=document.getElementById(id); const start=performance.now();
+  const tick=now=>{ const p=Math.min((now-start)/dur,1); el.textContent=Math.round(from+(to-from)*(1-Math.pow(1-p,3))); if(p<1)requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+  if(id==='screen-game') setupDropZone();
+}
+function confirmQuit() { if(confirm('ออกจากเกมส์?')){ clearInterval(S.timerInterval); goStart(); } }
+function goStart() { showScreen('screen-start'); }
+function restartSame() { if(S.scenarioIdx!==null) startGame(); }
+</script>
+</body>
+</html>
