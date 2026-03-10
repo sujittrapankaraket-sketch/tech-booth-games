@@ -208,6 +208,9 @@
   .topbar-right { display:flex; gap:8px; }
   .q-badge { font-family:'Orbitron',monospace; font-size:11px; letter-spacing:2px; color:var(--muted); }
   .q-badge span { color:var(--text); }
+  .score-display { font-family:'Orbitron',monospace; font-size:18px; font-weight:700; color:var(--neon-yellow); }
+  .score-wrap { display:flex; align-items:center; gap:8px; }
+  .score-label { font-family:'Orbitron',monospace; font-size:10px; letter-spacing:2px; color:var(--muted); }
 </style>
 </head>
 <body>
@@ -219,7 +222,7 @@
   <a class="back-link" href="../index.html">← LOBBY</a>
   <div class="badge" style="border-color:var(--neon-orange);color:var(--neon-orange);">🧩 GAME 03</div>
   <div class="start-title">LOGIC<br>BOX</div>
-  <p class="start-sub">ตอบคำถาม IT Logic ให้ถูกต้อง — เก็บ <strong>Stamp</strong> ให้ครบ 5 ใบ รับ Fast Track!</p>
+  <p class="start-sub">ตอบคำถาม IT Logic สะสม <strong>คะแนน</strong> และ <strong>Stamp</strong> — <strong>แค่เข้าร่วมก็ได้รางวัลแล้ว!</strong></p>
 
   <div style="display:flex;flex-direction:column;gap:8px;align-items:center;">
     <div style="font-family:'Orbitron',monospace;font-size:10px;letter-spacing:3px;color:var(--muted);">STAMP REWARD SYSTEM</div>
@@ -228,7 +231,7 @@
       <div class="stamp-prev-item" style="border-color:var(--neon-yellow);background:rgba(255,211,42,0.07);">⭐<span style="position:absolute;bottom:2px;right:4px;font-size:9px;font-family:'Orbitron',monospace;color:var(--neon-yellow);">×3</span></div>
       <div class="stamp-prev-item" style="border-color:var(--neon-orange);background:rgba(255,107,53,0.07);">🏆<span style="position:absolute;bottom:2px;right:4px;font-size:9px;font-family:'Orbitron',monospace;color:var(--neon-orange);">×5</span></div>
     </div>
-    <div style="font-size:12px;color:var(--muted);">1 stamp/ข้อที่ถูก · 3 stamps = ของที่ระลึก · 5 stamps = Fast Track สมัครงาน</div>
+    <div style="font-size:12px;color:var(--muted);">เข้าร่วม = ได้รางวัล · 3 stamps = ของที่ระลึกพิเศษ · 5 stamps = Fast Track</div>
   </div>
 
   <div class="mode-grid">
@@ -273,6 +276,10 @@
       <div class="timer-bar-wrap"><div class="timer-bar" id="timer-bar" style="background:var(--neon-orange);"></div></div>
       <div style="font-family:'Orbitron',monospace;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;">
         STAMPS <span style="font-size:18px;font-weight:700;color:var(--neon-orange);" id="stamp-count">0</span>
+      </div>
+      <div class="score-wrap">
+        <div class="score-label">SCORE</div>
+        <div class="score-display" id="score-display">0</div>
       </div>
     </div>
     <div class="topbar-right">
@@ -329,6 +336,7 @@
           <div class="stamp-info-row"><span class="lbl">ถูก</span><span class="val" id="si-correct">0</span></div>
           <div class="stamp-info-row"><span class="lbl">ผิด</span><span class="val" id="si-wrong">0</span></div>
           <div class="stamp-info-row"><span class="lbl">Accuracy</span><span class="val" id="si-acc">—</span></div>
+          <div class="stamp-info-row"><span class="lbl">คะแนน</span><span class="val" style="color:var(--neon-yellow);" id="si-score">0</span></div>
         </div>
       </div>
 
@@ -336,10 +344,10 @@
         <div class="section-label" style="--neon-green:var(--neon-orange);">Rewards</div>
         <div class="milestone-box">
           <strong>MILESTONES</strong>
-          🟠 1 stamp = เริ่มต้น<br>
-          ⭐ 3 stamps = ของที่ระลึก<br>
-          🏆 5 stamps = Fast Track<br>
-          🌟 8 stamps = VIP Interview
+          🎁 เข้าร่วม = ได้รางวัลทุกคน!<br>
+          ⭐ 3 stamps = ของที่ระลึกพิเศษ<br>
+          🏆 5 stamps = 50% ของบททดสอบแล้ว<br>
+          🌟 8 stamps = You're Amazing!
         </div>
       </div>
     </div>
@@ -356,6 +364,7 @@
   </div>
 
   <div class="result-stats">
+    <div class="stat-card"><div class="stat-val" id="r-score" style="color:var(--neon-yellow);">0</div><div class="stat-label">คะแนน</div></div>
     <div class="stat-card"><div class="stat-val" id="r-stamps" style="color:var(--neon-orange);">0</div><div class="stat-label">Stamps</div></div>
     <div class="stat-card"><div class="stat-val" id="r-correct" style="color:var(--neon-green);">0</div><div class="stat-label">ตอบถูก</div></div>
     <div class="stat-card"><div class="stat-val" id="r-acc" style="color:var(--neon-blue);">0%</div><div class="stat-label">Accuracy</div></div>
@@ -364,6 +373,17 @@
   <div class="rank-box" id="rank-box" style="--neon-green:var(--neon-orange);">
     <div class="rank-label">REWARD LEVEL</div>
     <div class="rank-text" id="rank-text">—</div>
+  </div>
+
+  <div style="max-width:560px;width:100%;background:rgba(0,212,255,0.05);border:1px solid rgba(0,212,255,0.3);padding:20px 24px;text-align:center;">
+    <div style="font-family:'Orbitron',monospace;font-size:10px;letter-spacing:3px;color:var(--neon-blue);margin-bottom:10px;">📢 WE'RE HIRING</div>
+    <div style="font-size:14px;color:#cbd5e1;line-height:1.7;margin-bottom:16px;">บริษัทของเรากำลังเปิดรับสมัคร <strong style="color:var(--neon-blue);">Junior Full Stack Developer</strong><br>หากคุณสนใจร่วมงานกับเรา กดปุ่มนี้เพื่อกรอกฟอร์มใบสมัคร</div>
+    <a href="https://docs.google.com/forms/d/e/1FAIpQLScvrFqYsye3SSlXjEd511AEFJaOCwdjew0tmd8ugBM6jJBcSA/viewform?usp=header" target="_blank"
+       style="display:inline-block;font-family:'Orbitron',monospace;font-size:12px;letter-spacing:2px;padding:14px 32px;background:var(--neon-blue);color:#000;font-weight:700;text-decoration:none;text-transform:uppercase;box-shadow:0 0 24px rgba(0,212,255,0.5);transition:all 0.2s;"
+       onmouseover="this.style.boxShadow='0 0 40px rgba(0,212,255,0.9)'"
+       onmouseout="this.style.boxShadow='0 0 24px rgba(0,212,255,0.5)'">
+      สมัครงานที่นี่ →
+    </a>
   </div>
 
   <div class="result-actions">
@@ -509,6 +529,7 @@ const S = {
   stamps: 0,
   correct: 0,
   wrong: 0,
+  score: 0,
   timerSec: 180,   // global 3 min per question × 10
   qTimerSec: 180,
   qTimerMax: 180,
@@ -541,7 +562,7 @@ function startGame() {
   // shuffle and take MAX_Q
   shuffle(pool);
   S.questions=pool.slice(0,MAX_Q);
-  S.qIdx=0; S.stamps=0; S.correct=0; S.wrong=0;
+  S.qIdx=0; S.stamps=0; S.correct=0; S.wrong=0; S.score=0;
 
   document.getElementById('q-max').textContent=MAX_Q;
   document.getElementById('mode-badge').textContent=
@@ -597,6 +618,8 @@ function updateStats() {
   document.getElementById('si-correct').textContent=S.correct;
   document.getElementById('si-wrong').textContent=S.wrong;
   document.getElementById('si-acc').textContent=total>0?Math.round(S.correct/total*100)+'%':'—';
+  document.getElementById('si-score').textContent=S.score;
+  document.getElementById('score-display').textContent=S.score;
 }
 
 /* ─── LOAD QUESTION ─── */
@@ -672,7 +695,11 @@ function selectAnswer(idx, btn, q) {
 
   if(idx===q.answer) {
     btn.className='option-btn correct';
-    S.correct++; addStamp();
+    S.correct++;
+    // คะแนนพื้นฐาน 100 + โบนัสเวลาที่เหลือ (สูงสุด 50)
+    const bonus=Math.floor(S.qTimerSec/S.qTimerMax*50);
+    S.score += 100 + bonus;
+    addStamp();
     flash('green');
     showExplanation(q,'correct');
   } else {
@@ -725,6 +752,7 @@ function showResult() {
   head.style.background='linear-gradient(135deg,var(--neon-orange),var(--neon-purple))';
   head.style.webkitBackgroundClip='text'; head.style.webkitTextFillColor='transparent';
 
+  document.getElementById('r-score').textContent=S.score;
   document.getElementById('r-stamps').textContent=S.stamps;
   document.getElementById('r-correct').textContent=S.correct;
   document.getElementById('r-acc').textContent=acc+'%';
@@ -738,13 +766,13 @@ function showResult() {
     rs.appendChild(d);
   }
 
-  // Rank
+  // Rank — ทุกคนที่เข้าร่วมได้รางวัล
   const rb=document.getElementById('rank-box'); const rt=document.getElementById('rank-text');
   rb.className='rank-box';
-  if(S.stamps>=8)      { rb.classList.add('rank-s'); rt.textContent='🌟 VIP RANK — เก่งมาก! ทีมงานอยากคุยด้วยด่วน!'; }
-  else if(S.stamps>=5) { rb.classList.add('rank-a'); rt.textContent='🏆 FAST TRACK — สมัครงานด่วน! ทักษะดีเยี่ยม'; }
-  else if(S.stamps>=3) { rb.classList.add('rank-b'); rt.textContent='⭐ GOOD JOB — ได้ของที่ระลึก! ลองใหม่เพื่อ Fast Track'; }
-  else                 { rb.classList.add('rank-c'); rt.textContent='🟠 KEEP TRYING — ลองใหม่อีกรอบ! ทุกคำถามมีคำอธิบาย'; }
+  if(S.stamps>=8)      { rb.classList.add('rank-s'); rt.innerHTML='🌟 VIP RANK — เก่งมาก! ทีมงานอยากคุยด้วยด่วน!<br><small style="font-size:13px;color:#94a3b8;">🎁 รับของที่ระลึก VIP ได้ที่บูธ</small>'; }
+  else if(S.stamps>=5) { rb.classList.add('rank-a'); rt.innerHTML='🏆 S RANK — ทักษะดีเยี่ยม!<br><small style="font-size:13px;color:#94a3b8;">🎁 รับของที่ระลึกได้ที่บูธ</small>'; }
+  else if(S.stamps>=3) { rb.classList.add('rank-b'); rt.innerHTML='⭐ GOOD JOB — ทำได้ดีมาก!<br><small style="font-size:13px;color:#94a3b8;">🎁 รับของที่ระลึกได้ที่บูธ</small>'; }
+  else                 { rb.classList.add('rank-c'); rt.innerHTML='🎉 ขอบคุณที่เข้าร่วม!<br><small style="font-size:13px;color:#94a3b8;">🎁 รับของที่ระลึกได้ที่บูธ — ทุกคนมีสิทธิ์รับ!</small>'; }
 
   showScreen('screen-result');
 }
